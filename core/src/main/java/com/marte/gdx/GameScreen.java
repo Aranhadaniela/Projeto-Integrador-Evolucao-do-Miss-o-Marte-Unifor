@@ -14,6 +14,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import com.marte.application.Missao;
+import com.marte.application.Partida;
 import com.marte.domain.Asteroide;
 import com.marte.domain.Astronauta;
 import com.marte.domain.Dificuldade;
@@ -46,9 +47,8 @@ public class GameScreen extends ScreenAdapter {
     private final AudioDevice audioDevice;
 
     private Missao missao;
-    private int score;
+    private Partida partida;
     private String hudStatus;
-    private boolean finished;
 
     public GameScreen(MissaoMarteGame game, Dificuldade dificuldade, int radius) {
         this.game = game;
@@ -108,37 +108,64 @@ public class GameScreen extends ScreenAdapter {
         return t;
     }
 
-    private void resetMatch() {
-        this.missao = new Missao(new Nave("A-1", 5));
-        this.score = (dificuldade == Dificuldade.FACIL) ? 30 : (dificuldade == Dificuldade.DIFICIL ? 45 : 20);
-        this.hudStatus = "WASD/Setas: mover | C: embarcar | R: reiniciar | Base (0,0) em verde";
-        this.finished = false;
+private void resetMatch() {
+    this.missao = new Missao(new Nave("A-1", 5));
 
-        int totalPax = (dificuldade == Dificuldade.FACIL) ? 4 : 5;
-        int hazards = (dificuldade == Dificuldade.FACIL) ? 1 : (dificuldade == Dificuldade.DIFICIL ? 3 : 2);
+    int scoreInicial = (dificuldade == Dificuldade.FACIL)
+            ? 30
+            : (dificuldade == Dificuldade.DIFICIL ? 45 : 20);
 
-        while (missao.getPassageiros().size() < totalPax) {
-            int x = random.nextInt(radius * 2 + 1) - radius;
-            int y = random.nextInt(radius * 2 + 1) - radius;
-            if ((x == 0 && y == 0) || occupied(x, y)) continue;
-            int i = missao.getPassageiros().size();
-            if (i % 5 == 4) missao.addPassageiro(new Astronauta("Ast. Maria", x, y));
-            else if (i % 2 == 1) missao.addPassageiro(new Engenheiro("Eng. " + i, x, y));
-            else missao.addPassageiro(new Professor("Prof. " + i, x, y));
-        }
-        while (missao.getAsteroides().size() < hazards) {
-            int x = random.nextInt(radius * 2 + 1) - radius;
-            int y = random.nextInt(radius * 2 + 1) - radius;
-            if ((x == 0 && y == 0) || occupied(x, y)) continue;
-            missao.addAsteroide(new Asteroide(x, y));
-        }
-        while (missao.getInimigos().size() < hazards) {
-            int x = random.nextInt(radius * 2 + 1) - radius;
-            int y = random.nextInt(radius * 2 + 1) - radius;
-            if ((x == 0 && y == 0) || occupied(x, y)) continue;
-            missao.addInimigo(new Inimigo(x, y));
+    this.hudStatus = "WASD/Setas: mover | C: embarcar | R: reiniciar | Q: sair";
+
+    int totalPax = (dificuldade == Dificuldade.FACIL) ? 4 : 5;
+    int hazards = (dificuldade == Dificuldade.FACIL)
+            ? 1
+            : (dificuldade == Dificuldade.DIFICIL ? 3 : 2);
+
+    while (missao.getPassageiros().size() < totalPax) {
+        int x = random.nextInt(radius * 2 + 1) - radius;
+        int y = random.nextInt(radius * 2 + 1) - radius;
+
+        if ((x == 0 && y == 0) || occupied(x, y)) continue;
+
+        int i = missao.getPassageiros().size();
+
+        if (i % 5 == 4) {
+            missao.addPassageiro(new Astronauta("Ast. Maria", x, y));
+        } else if (i % 2 == 1) {
+            missao.addPassageiro(new Engenheiro("Eng. " + i, x, y));
+        } else {
+            missao.addPassageiro(new Professor("Prof. " + i, x, y));
         }
     }
+
+    while (missao.getAsteroides().size() < hazards) {
+        int x = random.nextInt(radius * 2 + 1) - radius;
+        int y = random.nextInt(radius * 2 + 1) - radius;
+
+        if ((x == 0 && y == 0) || occupied(x, y)) continue;
+
+        missao.addAsteroide(new Asteroide(x, y));
+    }
+
+    while (missao.getInimigos().size() < hazards) {
+        int x = random.nextInt(radius * 2 + 1) - radius;
+        int y = random.nextInt(radius * 2 + 1) - radius;
+
+        if ((x == 0 && y == 0) || occupied(x, y)) continue;
+
+        missao.addInimigo(new Inimigo(x, y));
+    }
+
+    this.partida = new Partida(
+            missao,
+            scoreInicial,
+            -radius,
+            radius,
+            -radius,
+            radius
+    );
+}
 
     private boolean occupied(int x, int y) {
         Nave n = missao.getNave();
@@ -150,59 +177,90 @@ public class GameScreen extends ScreenAdapter {
     }
 
     private void handleInput() {
-        if (Gdx.input.isKeyJustPressed(Input.Keys.R)) {
-            resetMatch();
-            playTone(520.0, 0.08, 0.25);
-            return;
-        }
-        if (finished) return;
+     if (Gdx.input.isKeyJustPressed(Input.Keys.R)) {
+        resetMatch();
+        playTone(520.0, 0.08, 0.25);
+        return;
+     }
 
-        Nave nave = missao.getNave();
-        char dir = 0;
-        if (Gdx.input.isKeyJustPressed(Input.Keys.W) || Gdx.input.isKeyJustPressed(Input.Keys.UP)) dir = 'w';
-        else if (Gdx.input.isKeyJustPressed(Input.Keys.S) || Gdx.input.isKeyJustPressed(Input.Keys.DOWN)) dir = 's';
-        else if (Gdx.input.isKeyJustPressed(Input.Keys.A) || Gdx.input.isKeyJustPressed(Input.Keys.LEFT)) dir = 'a';
-        else if (Gdx.input.isKeyJustPressed(Input.Keys.D) || Gdx.input.isKeyJustPressed(Input.Keys.RIGHT)) dir = 'd';
+     if (partida.isEncerrada()) return;
 
-        boolean acted = false;
-        if (dir != 0) {
-            nave.moverComLimites(dir, -radius, radius, -radius, radius);
-            score--;
-            acted = true;
+     char comando = 0;
+
+      if (Gdx.input.isKeyJustPressed(Input.Keys.W)
+            || Gdx.input.isKeyJustPressed(Input.Keys.UP)) {
+        comando = 'w';
+      } else if (Gdx.input.isKeyJustPressed(Input.Keys.S)
+            || Gdx.input.isKeyJustPressed(Input.Keys.DOWN)) {
+        comando = 's';
+     } else if (Gdx.input.isKeyJustPressed(Input.Keys.A)
+            || Gdx.input.isKeyJustPressed(Input.Keys.LEFT)) {
+        comando = 'a';
+     } else if (Gdx.input.isKeyJustPressed(Input.Keys.D)
+            || Gdx.input.isKeyJustPressed(Input.Keys.RIGHT)) {
+        comando = 'd';
+     } else if (Gdx.input.isKeyJustPressed(Input.Keys.C)) {
+        comando = 'c';
+        } else if (Gdx.input.isKeyJustPressed(Input.Keys.Q)) {
+        comando = 'q';
+     }
+
+     if (comando == 0) return;
+
+     int vidasAntes = partida.getVidas();
+
+     Partida.ResultadoComando resultado =
+            partida.executarComando(comando, random);
+
+     if (resultado == Partida.ResultadoComando.ABORTOU) {
+        hudStatus = "Missao encerrada pelo jogador.";
+        return;
+     }
+
+     switch (resultado) {
+        case MOVIMENTOU:
+            hudStatus = "Nave em movimento.";
             playTone(330.0, 0.05, 0.2);
-        } else if (Gdx.input.isKeyJustPressed(Input.Keys.C)) {
-            Passageiro p = missao.passagemNaPosicao();
-            if (p != null && missao.embarcarPassageiroNaPosicao()) {
-                score += p.getPontuacao();
-                hudStatus = "Resgatou " + p.getNome() + " (+" + p.getPontuacao() + " pts)";
-                playTone(660.0, 0.12, 0.3);
-            } else {
-                hudStatus = "Sem passageiro aqui ou nave cheia.";
-                playTone(220.0, 0.07, 0.2);
-            }
-            acted = true;
+            break;
+
+        case PASSAGEIRO_RESGATADO:
+            Passageiro passageiro = missao.getNave().getPassageiros()
+                    .get(missao.getNave().getPassageiros().size() - 1);
+
+            hudStatus = "Resgatou " + passageiro.getNome()
+                    + " (+" + passageiro.getPontuacao() + " pts)";
+            playTone(660.0, 0.12, 0.3);
+            break;
+
+        case NENHUM_PASSAGEIRO:
+            hudStatus = "Nao existe passageiro nesta posicao.";
+            playTone(220.0, 0.07, 0.2);
+            break;
+
+        case NAVE_CHEIA:
+            hudStatus = "A nave esta cheia!";
+            playTone(220.0, 0.07, 0.2);
+            break;
+
+        default:
+            break;
         }
 
-        if (acted) {
-            missao.moverInimigos(random, -radius, radius, -radius, radius);
-            if (missao.verificaColisao()) {
-                nave.perderVida();
-                hudStatus = "Colisao! Vidas restantes: " + nave.getVidas();
-                playTone(150.0, 0.18, 0.35);
-            }
-            if (nave.getVidas() <= 0 || score <= 0) {
-                finished = true;
-                hudStatus = "Derrota! Pressione R para tentar de novo.";
-                playTone(130.0, 0.28, 0.35);
-            } else if (missao.vitoriaAlcancada()) {
-                finished = true;
-                hudStatus = "Vitoria em (0,0)! Pressione R para jogar de novo.";
-                playTone(880.0, 0.22, 0.35);
-            } else if (missao.todosEmbarcados()) {
-                hudStatus = "Todos a bordo! Volte para a base (0,0).";
-            }
+     if (partida.getVidas() < vidasAntes) {
+        hudStatus = "Colisao! Vidas restantes: " + partida.getVidas();
+        playTone(150.0, 0.18, 0.35);
         }
-    }
+
+        if (partida.isVitoria()) {
+        hudStatus = "Vitoria! Todos resgatados. Pressione R para jogar novamente.";
+        playTone(880.0, 0.22, 0.35);
+        } else if (partida.isEncerrada()) {
+        hudStatus = "Derrota! Pressione R para tentar novamente.";
+        playTone(130.0, 0.28, 0.35);
+        } else if (missao.todosEmbarcados()) {
+        hudStatus = "Todos a bordo! Volte para a base (0,0).";
+        }
+}
 
     @Override
     public void render(float delta) {
@@ -233,9 +291,10 @@ public class GameScreen extends ScreenAdapter {
 
         font.setColor(Color.WHITE);
         font.draw(batch, String.format("Dif: %s | Pts: %d | Vidas: %d | A bordo: %d/%d | Restantes: %d",
-                dificuldade, score, nave.getVidas(), nave.getPassageiros().size(),
-                nave.getCapacidade(), missao.getPassageiros().size()),
-                20f, viewport.getWorldHeight() - 20f);
+        dificuldade, partida.getPontuacao(), partida.getVidas(),
+        nave.getPassageiros().size(), nave.getCapacidade(),
+        missao.getPassageiros().size()),
+        20f, viewport.getWorldHeight() - 20f);
 
         font.setColor(Color.LIGHT_GRAY);
         font.draw(batch, "Legenda: Azul = Nave | Amarelo = Tripulacao | Cinza = Asteroide | Vermelho = Inimigo",
