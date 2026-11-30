@@ -166,12 +166,41 @@ Resultados registrados:
 
 - Compilação do módulo `core`: concluída com sucesso.
 - Execução do jogo pelo Gradle: concluída com sucesso.
-- Testes automatizados: 16 executados.
+- Testes automatizados: 17 executados.
 - Falhas: 0.
 - Erros: 0.
 
 As suítes de teste contemplam as classes `Missao`, `Ranking`, `Partida` e `GeradorMissao`.
 
-## 12. Conclusão
+## 12. Aplicação de GRASP e SOLID
+
+### GRASP
+
+- **Information Expert:** `Nave` conhece seus passageiros e capacidade; `Missao` conhece seus elementos e verifica colisões e resgates; `Ranking` conhece os resultados e aplica o limite do Top 5.
+- **Creator:** `GeradorMissao` cria e posiciona os elementos da missão, centralizando o conhecimento necessário para essa construção.
+- **Controller:** `Partida` coordena os comandos e o avanço do estado da missão, sem concentrar entrada e saída do console.
+- **Low Coupling / High Cohesion:** entidades do domínio não dependem de console ou Gradle; a aplicação coordena o domínio; `Main` trata apenas apresentação e entrada.
+- **Polymorphism:** passageiros especializados herdam de `Passageiro` e fornecem pontuação e comportamento próprios.
+
+### SOLID
+
+- **SRP:** cada classe principal possui responsabilidade delimitada (domínio, coordenação da partida, geração, ranking ou interface).
+- **OCP:** especializações de `Passageiro` permitem ampliar tipos sem alterar a estrutura base da nave.
+- **LSP:** `Astronauta`, `Engenheiro` e `Professor` podem substituir `Passageiro` mantendo o contrato de posição e pontuação.
+- **ISP:** as APIs utilizadas pelas interfaces estão limitadas às operações necessárias da missão, partida e nave; não há uma interface monolítica criada na Sprint 1.
+- **DIP:** as regras de aplicação dependem das entidades do domínio, em vez de dependerem diretamente de detalhes de entrada ou de uma implementação gráfica específica.
+
+## 13. Checklist de conclusão da Sprint 1
+
+- [x] Sistema original executado e observado em modo texto.
+- [x] Classes, responsabilidades e fluxo principal registrados neste documento.
+- [x] Acoplamento analisado e arquitetura em domínio, aplicação e console proposta.
+- [x] Aplicação refatorada, preservando o fluxo de missão, resgate, colisão e ranking.
+- [x] Build de execução e testes migrados para Gradle e Gradle Wrapper.
+- [x] JUnit 5 configurado e testes automatizados executáveis.
+- [x] Decisões arquiteturais, comparação antes/depois e princípios GRASP/SOLID registrados.
+- [x] Aplicação de console executável pela tarefa `run`.
+
+## 14. Conclusão
 
 A Sprint 1 estabeleceu uma base organizada para a evolução do projeto Missão Marte. A análise do sistema original, a separação de responsabilidades, a migração para Gradle e a configuração dos testes automatizados prepararam a aplicação para receber novas funcionalidades e interfaces nas próximas etapas.

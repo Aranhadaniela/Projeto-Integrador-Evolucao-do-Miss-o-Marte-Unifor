@@ -47,6 +47,19 @@ class RankingTest {
     }
 
     @Test
+    void devePreservarBarraInvertidaLiteralAoRecarregar() throws Exception {
+        Path arquivo = pastaTemporaria.resolve("ranking.json");
+
+        Ranking ranking = new Ranking(arquivo);
+        ranking.adicionar("C:\\nova\\missao", 75);
+
+        Ranking rankingCarregado = new Ranking(arquivo);
+
+        assertEquals("C:\\nova\\missao",
+                rankingCarregado.getResultados().get(0).piloto());
+    }
+
+    @Test
     void deveLimparRanking() throws Exception {
         Path arquivo = pastaTemporaria.resolve("ranking.json");
         Ranking ranking = new Ranking(arquivo);

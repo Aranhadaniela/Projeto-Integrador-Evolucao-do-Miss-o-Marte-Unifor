@@ -8,7 +8,7 @@ O projeto está organizado em três camadas:
 - `com.marte.application`: lógica da missão, da partida e do ranking.
 - `com.marte.ui.console`: entrada de comandos e apresentação no terminal.
 
-O build é gerenciado pelo Gradle Wrapper e os testes usam JUnit 5.
+O build é gerenciado pelo Gradle Wrapper e os testes usam JUnit 5. A análise das responsabilidades, fluxo original e princípios GRASP/SOLID está registrada em [`ANALISE_SISTEMA_ORIGINAL.md`](ANALISE_SISTEMA_ORIGINAL.md).
 
 ## Sprint 2 — libGDX Desktop
 
@@ -17,8 +17,18 @@ O build é gerenciado pelo Gradle Wrapper e os testes usam JUnit 5.
 
 ## Como executar
 
+Windows:
+
 ```powershell
 .\gradlew.bat test
 .\gradlew.bat run
 .\gradlew.bat :lwjgl3:run
+```
+
+Linux/macOS:
+
+```bash
+./gradlew test
+./gradlew run
+./gradlew :lwjgl3:run
 ```
