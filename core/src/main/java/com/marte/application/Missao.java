@@ -19,10 +19,10 @@ public class Missao {
         this.nave = nave;
     }
 
-    public Nave getNave() { return nave; }
-    public List<Passageiro> getPassageiros() { return passageiros; }
-    public List<Asteroide> getAsteroides() { return asteroides; }
-    public List<Inimigo> getInimigos() { return inimigos; }
+public Nave getNave() { return nave; }
+public List<Passageiro> getPassageiros() { return java.util.Collections.unmodifiableList(passageiros); }
+public List<Asteroide> getAsteroides() { return java.util.Collections.unmodifiableList(asteroides); }
+public List<Inimigo> getInimigos() { return java.util.Collections.unmodifiableList(inimigos); }
 
     public void addPassageiro(Passageiro p) { passageiros.add(p); }
     public void addAsteroide(Asteroide a) { asteroides.add(a); }
