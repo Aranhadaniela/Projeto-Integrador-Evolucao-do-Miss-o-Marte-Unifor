@@ -171,7 +171,7 @@ public class GameScreen extends ScreenAdapter {
             acted = true;
             playTone(330.0, 0.05, 0.2);
         } else if (Gdx.input.isKeyJustPressed(Input.Keys.C)) {
-            Passageiro p = missao.passagemNaPosicao();
+            Passageiro p = missao.passageiroNaPosicao();
             if (p != null && missao.embarcarPassageiroNaPosicao()) {
                 score += p.getPontuacao();
                 hudStatus = "Resgatou " + p.getNome() + " (+" + p.getPontuacao() + " pts)";

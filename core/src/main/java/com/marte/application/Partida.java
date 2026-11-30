@@ -71,7 +71,7 @@ public class Partida {
                 break;
 
             case 'c':
-                Passageiro passageiro = missao.passagemNaPosicao();
+                Passageiro passageiro = missao.passageiroNaPosicao();
 
                 if (passageiro == null) {
                     resultado = ResultadoComando.NENHUM_PASSAGEIRO;
@@ -92,8 +92,11 @@ public class Partida {
                 break;
         }
 
-        missao.moverInimigos(random, minX, maxX, minY, maxY);
+        if (resultado == ResultadoComando.COMANDO_INVALIDO) {
+            return resultado;
+        }
 
+        missao.moverInimigos(random, minX, maxX, minY, maxY);
         if (missao.verificaColisao()) {
             nave.perderVida();
         }

@@ -80,7 +80,7 @@ public class Missao {
         }
     }
 
-    public Passageiro passagemNaPosicao() {
+    public Passageiro passageiroNaPosicao() {
 
         for (Passageiro passageiro : passageiros) {
             if (passageiro.getX() == nave.getX()

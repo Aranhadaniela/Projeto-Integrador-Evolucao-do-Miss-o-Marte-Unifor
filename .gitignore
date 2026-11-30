@@ -3,3 +3,4 @@
 ranking.json
 .idea/
 *.iml
+**/bin/

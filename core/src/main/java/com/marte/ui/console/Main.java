@@ -253,7 +253,7 @@ public class Main {
         System.out.println("\n===== MAPA DE MARTE =====");
         System.out.println("N = Nave | P = Passageiro | A = Asteroide | I = Inimigo");
 
-        for (int y = tamanho - 1; y >= 0; y--) {
+        for (int y = 0; y < tamanho; y++) {
             for (int x = 0; x < tamanho; x++) {
                 System.out.print(mapa[y][x] + "  ");
             }
