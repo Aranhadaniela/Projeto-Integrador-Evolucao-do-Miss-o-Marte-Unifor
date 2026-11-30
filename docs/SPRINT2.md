@@ -1,4 +1,4 @@
-﻿# Sprint 2 - Adaptacao para libGDX
+# Sprint 2 - Adaptacao para libGDX
 
 ## 1. Objetivo
 Adaptar o jogo Missao Marte para uma versao grafica desktop utilizando libGDX, mantendo as regras de negocio separadas da interface.

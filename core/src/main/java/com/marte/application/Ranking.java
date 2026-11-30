@@ -108,10 +108,37 @@ public class Ranking {
     }
 
     private String desescapar(String texto) {
-        return texto.replace("\\\"", "\"")
-                    .replace("\\\\", "\\")
-                    .replace("\\n", "\n")
-                    .replace("\\r", "\r");
+        StringBuilder resultado = new StringBuilder();
+
+        for (int i = 0; i < texto.length(); i++) {
+            char atual = texto.charAt(i);
+
+            if (atual == '\\' && i + 1 < texto.length()) {
+                char proximo = texto.charAt(++i);
+
+                switch (proximo) {
+                    case '"':
+                        resultado.append('"');
+                        break;
+                    case '\\':
+                        resultado.append('\\');
+                        break;
+                    case 'n':
+                        resultado.append('\n');
+                        break;
+                    case 'r':
+                        resultado.append('\r');
+                        break;
+                    default:
+                        resultado.append('\\').append(proximo);
+                        break;
+                }
+            } else {
+                resultado.append(atual);
+            }
+        }
+
+        return resultado.toString();
     }
 
     public record Resultado(String piloto, int pontuacao) {
