@@ -28,6 +28,7 @@ public class GameScreen extends ScreenAdapter {
     private static final float TILE_SIZE = 46f;
     private static final int SAMPLE_RATE = 22050;
 
+    private final MissaoMarteGame game;
     private final Dificuldade dificuldade;
     private final int radius;
     private final Random random = new Random();
@@ -49,7 +50,8 @@ public class GameScreen extends ScreenAdapter {
     private String hudStatus;
     private boolean finished;
 
-    public GameScreen(Dificuldade dificuldade, int radius) {
+    public GameScreen(MissaoMarteGame game, Dificuldade dificuldade, int radius) {
+        this.game = game;
         this.dificuldade = dificuldade;
         this.radius = radius;
 
@@ -169,7 +171,7 @@ public class GameScreen extends ScreenAdapter {
             acted = true;
             playTone(330.0, 0.05, 0.2);
         } else if (Gdx.input.isKeyJustPressed(Input.Keys.C)) {
-            Passageiro p = missao.passagemNaPosicao();
+            Passageiro p = missao.passageiroNaPosicao();
             if (p != null && missao.embarcarPassageiroNaPosicao()) {
                 score += p.getPontuacao();
                 hudStatus = "Resgatou " + p.getNome() + " (+" + p.getPontuacao() + " pts)";

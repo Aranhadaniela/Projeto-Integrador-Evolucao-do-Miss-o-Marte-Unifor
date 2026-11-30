@@ -55,6 +55,9 @@ project(':lwjgl3') {
     }
 }
 
+apply plugin: 'java'
+apply plugin: 'application'
+
 dependencies {
     implementation project(':core')
     testImplementation platform('org.junit:junit-bom:5.10.2')

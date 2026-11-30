@@ -1,97 +1,283 @@
+
 package com.marte.ui.console;
 
+import com.marte.application.GeradorMissao;
 import com.marte.application.Missao;
+import com.marte.application.Partida;
+import com.marte.application.Ranking;
 import com.marte.domain.Asteroide;
-import com.marte.domain.Astronauta;
 import com.marte.domain.Dificuldade;
-import com.marte.domain.Engenheiro;
 import com.marte.domain.Inimigo;
 import com.marte.domain.Nave;
 import com.marte.domain.Passageiro;
-import com.marte.domain.Professor;
+
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.Random;
 import java.util.Scanner;
 
 public class Main {
+
+    private static final Scanner SCANNER = new Scanner(System.in);
+    private static final Random RANDOM = new Random();
+
+    private static final GeradorMissao GERADOR =
+            new GeradorMissao(RANDOM);
+
     public static void main(String[] args) {
-        Scanner sc = new Scanner(System.in);
-        Random random = new Random();
+        try {
+            Ranking ranking = new Ranking(Path.of("ranking.json"));
+            exibirMenu(ranking);
+        } catch (IOException e) {
+            System.out.println("Erro ao acessar o ranking: " + e.getMessage());
+        }
+    }
 
-        System.out.println("=== MISSAO MARTE UNIFOR ===");
-        System.out.print("Dificuldade (FACIL / MEDIO / DIFICIL): ");
-        String entradaDif = sc.nextLine();
-        Dificuldade dificuldade = Dificuldade.deString(entradaDif);
+    private static void exibirMenu(Ranking ranking) throws IOException {
+        boolean executando = true;
 
-        int radius = 5;
+        while (executando) {
+            System.out.println("\n===== MISSAO MARTE =====");
+            System.out.println("1 - Iniciar missao");
+            System.out.println("2 - Exibir ranking Top 5");
+            System.out.println("3 - Limpar ranking");
+            System.out.println("4 - Sair");
+            System.out.print("Escolha uma opcao: ");
+
+            String opcao = SCANNER.nextLine().trim();
+
+            switch (opcao) {
+                case "1":
+                    iniciarMissao(ranking);
+                    break;
+                case "2":
+                    exibirRanking(ranking);
+                    break;
+                case "3":
+                    ranking.limpar();
+                    System.out.println("Ranking limpo com sucesso!");
+                    break;
+                case "4":
+                    executando = false;
+                    System.out.println("Encerrando o jogo. Ate a proxima!");
+                    break;
+                default:
+                    System.out.println("Opcao invalida. Tente novamente.");
+            }
+        }
+    }
+
+    private static void iniciarMissao(Ranking ranking) throws IOException {
+        System.out.println("\n===== NOVA MISSAO =====");
+
+        System.out.print("Nome do piloto: ");
+        String piloto = SCANNER.nextLine().trim();
+
+        if (piloto.isEmpty()) {
+            piloto = "Piloto";
+        }
+
+        Dificuldade dificuldade = escolherDificuldade();
+        int raio = escolherTamanhoMapa();
+
         Nave nave = new Nave("A-1", 5);
         Missao missao = new Missao(nave);
 
-        int score = (dificuldade == Dificuldade.FACIL) ? 30 : (dificuldade == Dificuldade.DIFICIL ? 45 : 20);
-        int totalPax = (dificuldade == Dificuldade.FACIL) ? 4 : 5;
-        int hazards = (dificuldade == Dificuldade.FACIL) ? 1 : (dificuldade == Dificuldade.DIFICIL ? 3 : 2);
+        GERADOR.gerarElementos(missao, raio, dificuldade);
 
-        while (missao.getPassageiros().size() < totalPax) {
-            int x = random.nextInt(radius * 2 + 1) - radius;
-            int y = random.nextInt(radius * 2 + 1) - radius;
-            if ((x == 0 && y == 0) || occupied(missao, x, y)) continue;
-            int i = missao.getPassageiros().size();
-            if (i % 5 == 4) missao.addPassageiro(new Astronauta("Ast. Maria", x, y));
-            else if (i % 2 == 1) missao.addPassageiro(new Engenheiro("Eng. " + i, x, y));
-            else missao.addPassageiro(new Professor("Prof. " + i, x, y));
-        }
-        while (missao.getAsteroides().size() < hazards) {
-            int x = random.nextInt(radius * 2 + 1) - radius;
-            int y = random.nextInt(radius * 2 + 1) - radius;
-            if ((x == 0 && y == 0) || occupied(missao, x, y)) continue;
-            missao.addAsteroide(new Asteroide(x, y));
-        }
-        while (missao.getInimigos().size() < hazards) {
-            int x = random.nextInt(radius * 2 + 1) - radius;
-            int y = random.nextInt(radius * 2 + 1) - radius;
-            if ((x == 0 && y == 0) || occupied(missao, x, y)) continue;
-            missao.addInimigo(new Inimigo(x, y));
-        }
+        int totalPassageiros = GERADOR.quantidadePassageiros(dificuldade);
 
-        while (nave.getVidas() > 0 && score > 0 && !missao.vitoriaAlcancada()) {
-            System.out.printf("Pos: (%d,%d) | Dif: %s | Pts: %d | Vidas: %d | A bordo: %d/%d%n",
-                    nave.getX(), nave.getY(), dificuldade, score, nave.getVidas(),
-                    nave.getPassageiros().size(), nave.getCapacidade());
-            System.out.println("Passageiros restantes: " + missao.getPassageiros().size());
-            System.out.print("Comando (w/a/s/d mover, c embarcar, q sair): ");
-            String cmd = sc.nextLine().trim().toLowerCase();
+        Partida partida = new Partida(
+                missao,
+                GERADOR.pontuacaoInicial(dificuldade),
+                -raio,
+                raio,
+                -raio,
+                raio
+        );
 
-            if (cmd.equals("q")) break;
-            if (cmd.equals("w") || cmd.equals("a") || cmd.equals("s") || cmd.equals("d")) {
-                nave.moverComLimites(cmd.charAt(0), -radius, radius, -radius, radius);
-                score--;
-            } else if (cmd.equals("c")) {
-                Passageiro p = missao.passagemNaPosicao();
-                if (p != null && missao.embarcarPassageiroNaPosicao()) {
-                    score += p.getPontuacao();
-                    System.out.println("Resgatou " + p.getNome() + "!");
-                } else {
-                    System.out.println("Nada para embarcar aqui.");
-                }
+        while (!partida.isEncerrada()) {
+            exibirMapa(missao, raio);
+
+            System.out.printf(
+                    "\nPiloto: %s | Dificuldade: %s | Pontos: %d | Vidas: %d%n",
+                    piloto,
+                    dificuldade,
+                    partida.getPontuacao(),
+                    partida.getVidas()
+            );
+
+            System.out.printf(
+                    "Passageiros resgatados: %d/%d | Movimentos: %d%n",
+                    totalPassageiros - missao.getPassageiros().size(),
+                    totalPassageiros,
+                    partida.getMovimentos()
+            );
+
+            System.out.print("Comando (W/A/S/D mover, C embarcar, Q sair): ");
+
+            String comando = SCANNER.nextLine().trim().toLowerCase();
+
+            // O jogo original aceita somente um comando por vez.
+            char acao = comando.length() == 1
+                    ? comando.charAt(0)
+                    : '\0';
+
+            int vidasAntes = partida.getVidas();
+
+            Partida.ResultadoComando resultado =
+                    partida.executarComando(acao, RANDOM);
+
+            switch (resultado) {
+                case PASSAGEIRO_RESGATADO:
+                    System.out.println("Passageiro resgatado!");
+                    break;
+                case NENHUM_PASSAGEIRO:
+                    System.out.println("Nao ha passageiro nesta posicao.");
+                    break;
+                case NAVE_CHEIA:
+                    System.out.println("A nave esta cheia!");
+                    break;
+                case COMANDO_INVALIDO:
+                    System.out.println("Comando invalido.");
+                    break;
+                case ABORTOU:
+                    System.out.println("Missao encerrada pelo piloto.");
+                    break;
+                default:
+                    break;
             }
 
-            missao.moverInimigos(random, -radius, radius, -radius, radius);
-            if (missao.verificaColisao()) {
-                nave.perderVida();
-                System.out.println("Colisao! Vidas restantes: " + nave.getVidas());
+            if (partida.getVidas() < vidasAntes) {
+                System.out.println(
+                        "Colisao! Vidas restantes: " + partida.getVidas()
+                );
             }
         }
 
-        if (missao.vitoriaAlcancada()) System.out.println("Vitoria! Pontuacao final: " + score);
-        else System.out.println("Fim de jogo. Pontuacao final: " + score);
-        sc.close();
+        exibirResultado(piloto, partida, totalPassageiros, missao);
+
+        ranking.adicionar(piloto, partida.getPontuacao());
+        System.out.println("Resultado registrado no ranking.");
     }
 
-    private static boolean occupied(Missao missao, int x, int y) {
-        Nave n = missao.getNave();
-        if (n.getX() == x && n.getY() == y) return true;
-        for (Passageiro p : missao.getPassageiros()) if (p.getX() == x && p.getY() == y) return true;
-        for (Asteroide a : missao.getAsteroides()) if (a.getX() == x && a.getY() == y) return true;
-        for (Inimigo i : missao.getInimigos()) if (i.getX() == x && i.getY() == y) return true;
-        return false;
+    private static void exibirResultado(
+            String piloto,
+            Partida partida,
+            int totalPassageiros,
+            Missao missao) {
+
+        System.out.println("\n===== RESULTADO DA MISSAO =====");
+        System.out.println("Piloto: " + piloto);
+        System.out.println("Resultado: "
+                + (partida.isVitoria() ? "VITORIA" : "FIM DE JOGO"));
+        System.out.println("Pontuacao: " + partida.getPontuacao());
+        System.out.println("Movimentos: " + partida.getMovimentos());
+
+        System.out.println("Passageiros resgatados: "
+                + (totalPassageiros - missao.getPassageiros().size()));
+
+        System.out.println("Tempo: "
+                + partida.getDuracaoSegundos() + " segundos");
+    }
+
+    private static Dificuldade escolherDificuldade() {
+        while (true) {
+            System.out.println("\nEscolha a dificuldade:");
+            System.out.println("1 - Facil");
+            System.out.println("2 - Medio");
+            System.out.println("3 - Dificil");
+            System.out.print("Opcao: ");
+
+            String opcao = SCANNER.nextLine().trim();
+
+            switch (opcao) {
+                case "1":
+                    return Dificuldade.FACIL;
+                case "2":
+                    return Dificuldade.MEDIO;
+                case "3":
+                    return Dificuldade.DIFICIL;
+                default:
+                    System.out.println("Opcao invalida.");
+            }
+        }
+    }
+
+    private static int escolherTamanhoMapa() {
+        while (true) {
+            System.out.print("Tamanho do mapa (raio de 3 a 10): ");
+
+            try {
+                int raio = Integer.parseInt(SCANNER.nextLine().trim());
+
+                if (raio >= 3 && raio <= 10) {
+                    return raio;
+                }
+            } catch (NumberFormatException ignored) {
+                // Solicita novamente se a entrada nao for numerica.
+            }
+
+            System.out.println("Digite um numero entre 3 e 10.");
+        }
+    }
+
+    private static void exibirMapa(Missao missao, int raio) {
+        int tamanho = raio * 2 + 1;
+        char[][] mapa = new char[tamanho][tamanho];
+
+        for (int y = 0; y < tamanho; y++) {
+            for (int x = 0; x < tamanho; x++) {
+                mapa[y][x] = '.';
+            }
+        }
+
+        for (Passageiro passageiro : missao.getPassageiros()) {
+            mapa[passageiro.getY() + raio]
+                    [passageiro.getX() + raio] = 'P';
+        }
+
+        for (Asteroide asteroide : missao.getAsteroides()) {
+            mapa[asteroide.getY() + raio]
+                    [asteroide.getX() + raio] = 'A';
+        }
+
+        for (Inimigo inimigo : missao.getInimigos()) {
+            mapa[inimigo.getY() + raio]
+                    [inimigo.getX() + raio] = 'I';
+        }
+
+        Nave nave = missao.getNave();
+        mapa[nave.getY() + raio][nave.getX() + raio] = 'N';
+
+        System.out.println("\n===== MAPA DE MARTE =====");
+        System.out.println("N = Nave | P = Passageiro | A = Asteroide | I = Inimigo");
+
+        for (int y = 0; y < tamanho; y++) {
+            for (int x = 0; x < tamanho; x++) {
+                System.out.print(mapa[y][x] + "  ");
+            }
+            System.out.println();
+        }
+    }
+
+    private static void exibirRanking(Ranking ranking) {
+        System.out.println("\n===== RANKING TOP 5 =====");
+
+        if (ranking.getResultados().isEmpty()) {
+            System.out.println("Ainda nao existem pontuacoes registradas.");
+            return;
+        }
+
+        int posicao = 1;
+
+        for (Ranking.Resultado resultado : ranking.getResultados()) {
+            System.out.printf(
+                    "%dº - %s: %d pontos%n",
+                    posicao++,
+                    resultado.piloto(),
+                    resultado.pontuacao()
+            );
+        }
     }
 }
