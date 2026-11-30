@@ -1,60 +1,24 @@
 # Missão Marte — UNIFOR
 
-## Sprint 1 — Refatoração e organização do projeto
+## Sprint 1 — Arquitetura, Gradle e Testes
 
-### Objetivo
-Organizar o código do jogo Missão Marte, separar responsabilidades, configurar o Gradle e implementar testes automatizados, mantendo a execução em modo texto pelo terminal.
+O projeto está organizado em três camadas:
 
-### Arquitetura
+- `com.marte.domain`: entidades e regras puras do domínio.
+- `com.marte.application`: lógica da missão, da partida e do ranking.
+- `com.marte.ui.console`: entrada de comandos e apresentação no terminal.
 
-O código principal foi organizado em três camadas:
+O build é gerenciado pelo Gradle Wrapper e os testes usam JUnit 5.
 
-- `com.marte.domain`: entidades e regras do domínio, como Nave, Passageiro, Asteroide, Inimigo e Dificuldade.
-- `com.marte.application`: lógica de aplicação e gerenciamento da missão e do ranking.
-- `com.marte.ui.console`: interação com o jogador, entrada de comandos e apresentação do jogo no terminal.
+## Sprint 2 — libGDX Desktop
 
-### Comparação da estrutura
+- Módulos `core` (lógica e tela) e `lwjgl3` (`DesktopLauncher`).
+- Controles: `WASD`/setas para mover, `C` para embarcar e `R` para reiniciar.
 
-**Antes da refatoração:**
-- Classes concentradas no diretório `src`.
-- Classes no pacote padrão, sem separação clara de responsabilidades.
-- Entrada, apresentação e regras do jogo mais acopladas.
-
-**Depois da refatoração:**
-- Código organizado no módulo `core`.
-- Separação entre domínio, aplicação e interface de console.
-- Build e execução gerenciados pelo Gradle Wrapper.
-- Testes automatizados com JUnit 5.
-
-### Funcionalidades do console
-
-- Menu principal.
-- Identificação do piloto.
-- Escolha de dificuldade e tamanho do mapa.
-- Movimentação da nave.
-- Resgate de passageiros.
-- Obstáculos e inimigos.
-- Pontuação, vidas e estatísticas da partida.
-- Ranking Top 5 com persistência em arquivo JSON.
-
-### Testes
-
-Os testes automatizados cobrem comportamentos do domínio e persistência do ranking.
-
-### Como executar
-
-No Windows, abra o terminal na raiz do projeto e execute:
+## Como executar
 
 ```powershell
-.\gradlew.bat :core:test
+.\gradlew.bat test
+.\gradlew.bat run
+.\gradlew.bat :lwjgl3:run
 ```
-
-Para iniciar o jogo de console:
-
-```powershell
-.\gradlew.bat :run
-```
-
-### Observação
-
-O módulo `lwjgl3` está relacionado à interface gráfica e não é necessário para executar a entrega de console da Sprint 1.
