@@ -14,6 +14,6 @@
 | T7 | DTOs e erros | Sem entidades na API; formato de erro unico | Em revisao |
 | T8 | Testes do servidor | 32 testes passando; relatorio salvo | Em revisao |
 | T9 | Documentacao da API | `docs/API.md` | Em revisao |
-| T10 | Integracao do cliente | **Parcial**: so camada de API. Faltam telas de login/registro e envio ao fim da partida (dependem da Sprint 2) | Em andamento — bloqueada |
+| T10 | Integracao do cliente | Telas de login/registro, envio da partida ao fim, ranking local e global, modo convidado; chamadas assincronas | Em revisao |
 | T11 | Limitacoes | `docs/LIMITACOES-SPRINT3.md` | Em revisao |
 | T12 | Verificacao final | Ver relatorio no resumo final | Em revisao |

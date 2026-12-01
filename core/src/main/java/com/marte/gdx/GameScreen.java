@@ -14,8 +14,11 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
+import com.marte.api.RankingEntry;
 import com.marte.application.Missao;
 import com.marte.application.Partida;
+import com.marte.application.PublicadorDePartida;
+import com.marte.application.Ranking;
 import com.marte.domain.Asteroide;
 import com.marte.domain.Astronauta;
 import com.marte.domain.Dificuldade;
@@ -24,6 +27,7 @@ import com.marte.domain.Inimigo;
 import com.marte.domain.Nave;
 import com.marte.domain.Passageiro;
 import com.marte.domain.Professor;
+import java.util.List;
 import java.util.Random;
 
 public class GameScreen extends ScreenAdapter {
@@ -31,6 +35,7 @@ public class GameScreen extends ScreenAdapter {
     private static final float TILE_SIZE = 46f;
     private static final int SAMPLE_RATE = 22050;
 
+    private final MissaoMarteGame game;
     private final Dificuldade dificuldade;
     private final int radius;
     private final Random random = new Random();
@@ -51,7 +56,16 @@ public class GameScreen extends ScreenAdapter {
     private Partida partida;
     private String hudStatus;
 
-    public GameScreen(Dificuldade dificuldade, int radius) {
+    // Integracao com o servidor (estado so de apresentacao; as regras ficam em Partida).
+    private int idPartida;
+    private boolean publicada;
+    private String statusEnvio = "";
+    private boolean mostrarRanking;
+    private List<RankingEntry> rankingGlobal;
+    private String rankingGlobalStatus = "";
+
+    public GameScreen(MissaoMarteGame game, Dificuldade dificuldade, int radius) {
+        this.game = game;
         this.dificuldade = dificuldade;
         this.radius = radius;
 
@@ -116,13 +130,16 @@ public class GameScreen extends ScreenAdapter {
     }
 
     private void resetMatch() {
+        this.idPartida++;
+        this.publicada = false;
+        this.statusEnvio = "";
         this.missao = new Missao(new Nave("A-1", 5));
 
         int scoreInicial = (dificuldade == Dificuldade.FACIL)
                 ? 30
                 : (dificuldade == Dificuldade.DIFICIL ? 45 : 20);
 
-        this.hudStatus = "WASD/Setas: mover | C: embarcar | R: reiniciar | Q: sair";
+        this.hudStatus = "WASD/Setas: mover | C: embarcar | R: reiniciar | Q: sair | G: ranking | ESC: login";
 
         int totalPax = (dificuldade == Dificuldade.FACIL) ? 4 : 5;
         int hazards = (dificuldade == Dificuldade.FACIL)
@@ -195,6 +212,16 @@ public class GameScreen extends ScreenAdapter {
     }
 
     private void handleInput() {
+        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+            game.voltarAoLogin();
+            return;
+        }
+
+        if (Gdx.input.isKeyJustPressed(Input.Keys.G)) {
+            mostrarRanking = !mostrarRanking;
+            if (mostrarRanking) carregarRankingGlobal();
+        }
+
         if (Gdx.input.isKeyJustPressed(Input.Keys.R)) {
             resetMatch();
             playTone(520.0, 0.08, 0.25);
@@ -280,9 +307,89 @@ public class GameScreen extends ScreenAdapter {
         }
     }
 
+    /** Busca o ranking global sem bloquear o render; o resultado volta pela thread do jogo. */
+    private void carregarRankingGlobal() {
+        if (!game.getSession().isLoggedIn()) {
+            rankingGlobal = null;
+            rankingGlobalStatus = "Ranking global: entre com uma conta.";
+            return;
+        }
+        rankingGlobalStatus = "Carregando ranking global...";
+        try {
+            game.getApi().ranking(5).whenComplete((lista, erro) -> Gdx.app.postRunnable(() -> {
+                if (erro == null) {
+                    rankingGlobal = lista;
+                    rankingGlobalStatus = lista.isEmpty() ? "Ranking global vazio." : "";
+                } else {
+                    rankingGlobal = null;
+                    rankingGlobalStatus = "Ranking global indisponivel.";
+                }
+            }));
+        } catch (RuntimeException e) {
+            rankingGlobalStatus = "Ranking global indisponivel.";
+        }
+    }
+
+    /** Ao fim da partida: ranking local sempre; servidor so se logado (assincrono, uma vez). */
+    private void publicarSeTerminou() {
+        if (!partida.isEncerrada() || publicada) return;
+        publicada = true;
+        final int id = idPartida;
+        statusEnvio = game.getSession().isLoggedIn()
+                ? "Enviando resultado ao servidor..."
+                : "Resultado salvo no ranking local (convidado).";
+        game.getPublicador()
+                .publicar(partida.getPontuacao(), partida.getDuracaoSegundos())
+                .thenAccept(r -> Gdx.app.postRunnable(() -> {
+                    if (id != idPartida) return;
+                    statusEnvio = descreverEnvio(r);
+                    if (mostrarRanking) carregarRankingGlobal();
+                }));
+    }
+
+    private static String descreverEnvio(PublicadorDePartida.Resultado r) {
+        switch (r.envio()) {
+            case ENVIADO:
+                return "Resultado enviado ao ranking global.";
+            case FALHOU:
+                return "Salvo localmente. Servidor: " + r.mensagemErro();
+            default:
+                return "Resultado salvo no ranking local (convidado).";
+        }
+    }
+
+    private void desenharRanking() {
+        float x = 560f;
+        float y = viewport.getWorldHeight() - 90f;
+        font.setColor(Color.GOLD);
+        font.draw(batch, "RANKING LOCAL (Top 5)", x, y);
+        font.setColor(Color.WHITE);
+        int pos = 1;
+        for (Ranking.Resultado r : game.getRanking().getResultados()) {
+            y -= 22f;
+            font.draw(batch, pos++ + ". " + r.piloto() + " - " + r.pontuacao(), x, y);
+        }
+        y -= 34f;
+        font.setColor(Color.GOLD);
+        font.draw(batch, "RANKING GLOBAL (Top 5)", x, y);
+        font.setColor(Color.WHITE);
+        if (rankingGlobal != null) {
+            for (RankingEntry e : rankingGlobal) {
+                y -= 22f;
+                font.draw(batch, e.position() + ". " + e.username() + " - " + e.bestScore(), x, y);
+            }
+        }
+        if (!rankingGlobalStatus.isEmpty()) {
+            y -= 22f;
+            font.setColor(Color.LIGHT_GRAY);
+            font.draw(batch, rankingGlobalStatus, x, y);
+        }
+    }
+
     @Override
     public void render(float delta) {
         handleInput();
+        publicarSeTerminou();
 
         Gdx.gl.glClearColor(0.05f, 0.07f, 0.13f, 1f);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
@@ -338,8 +445,22 @@ public class GameScreen extends ScreenAdapter {
                 "Legenda: Azul = Nave | Amarelo = Tripulacao | Cinza = Asteroide | Vermelho = Inimigo",
                 20f, viewport.getWorldHeight() - 46f);
 
+        font.setColor(Color.CYAN);
+        font.draw(batch,
+                game.getSession().isLoggedIn()
+                        ? "Jogador: " + game.getSession().username()
+                        : "Modo convidado",
+                20f, viewport.getWorldHeight() - 72f);
+
         font.setColor(Color.GOLD);
         font.draw(batch, hudStatus, 20f, 28f);
+
+        if (!statusEnvio.isEmpty()) {
+            font.setColor(Color.CYAN);
+            font.draw(batch, statusEnvio, 20f, 54f);
+        }
+
+        if (mostrarRanking) desenharRanking();
 
         batch.end();
     }

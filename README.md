@@ -38,4 +38,6 @@ Linux/macOS:
 
 - Servidor Spring Boot independente em `server/` (cadastro/login, partidas, histórico, ranking). Como subir: veja [`docs/API.md`](docs/API.md).
 - Documentação: [`docs/API.md`](docs/API.md), [`docs/ARQUITETURA-SPRINT3.md`](docs/ARQUITETURA-SPRINT3.md), [`docs/LIMITACOES-SPRINT3.md`](docs/LIMITACOES-SPRINT3.md), [`docs/RELATORIO-TESTES-SERVIDOR.md`](docs/RELATORIO-TESTES-SERVIDOR.md), [`docs/ISSUES-SPRINT3.md`](docs/ISSUES-SPRINT3.md).
-- Cliente: camada de API em `com.marte.api` (`MarteApi`, `HttpMarteApi`, `Session`).
+- Cliente: camada de API em `com.marte.api` (`MarteApi`, `HttpMarteApi`, `Session`) e telas libGDX de login/registro (`LoginScreen`), jogo com envio da partida ao final e ranking local/global (tecla `G`).
+- **Modo convidado** (`ESC` na tela de login): joga sem servidor e grava no ranking local (`ranking.json`), como na versão-base. Logado, a partida vai também ao ranking global; se o servidor cair, o resultado local é mantido.
+- Para demonstrar: suba o servidor (veja `docs/API.md`) e rode `./gradlew :lwjgl3:run`. O cliente usa `http://localhost:8080` ou a variável `MARTE_SERVER_URL`.
