@@ -6,3 +6,6 @@ ranking.json
 *.iml
 **/bin/
 marte-client.properties
+android/libs/
+android/build/
+local.properties

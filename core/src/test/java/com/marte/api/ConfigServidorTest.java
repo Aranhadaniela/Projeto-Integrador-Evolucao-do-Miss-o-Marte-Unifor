@@ -11,6 +11,12 @@ import org.junit.jupiter.api.io.TempDir;
 
 class ConfigServidorTest {
 
+    @Test
+    void padraoPersonalizado() {
+        assertEquals("http://10.0.2.2:8080",
+                ConfigServidor.resolverUrl(Map.of(), null, "http://10.0.2.2:8080"));
+    }
+
     @TempDir
     Path dir;
 

@@ -22,6 +22,10 @@ public final class ConfigServidor {
     }
 
     public static String resolverUrl(Map<String, String> ambiente, Path arquivo) {
+        return resolverUrl(ambiente, arquivo, URL_PADRAO);
+    }
+
+    public static String resolverUrl(Map<String, String> ambiente, Path arquivo, String padrao) {
         String env = ambiente.get(VARIAVEL);
         if (env != null && !env.isBlank()) return env.trim();
         if (arquivo != null && Files.isRegularFile(arquivo)) {
@@ -29,11 +33,11 @@ public final class ConfigServidor {
             try (Reader r = Files.newBufferedReader(arquivo)) {
                 p.load(r);
             } catch (IOException e) {
-                return URL_PADRAO;
+                return padrao;
             }
             String v = p.getProperty(CHAVE);
             if (v != null && !v.isBlank()) return v.trim();
         }
-        return URL_PADRAO;
+        return padrao;
     }
 }

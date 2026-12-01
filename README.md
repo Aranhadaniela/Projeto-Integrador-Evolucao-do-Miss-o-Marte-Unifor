@@ -62,4 +62,12 @@ curl http://localhost:8080/actuator/health
 
 Variáveis opcionais: `MARTE_PORT`, `MARTE_H2_PATH`, `MARTE_DB_URL`, `MARTE_DB_USER`, `MARTE_DB_PASSWORD`. Persistência e backup do H2: veja `docs/SPRINT4.md`.
 
-**Android**: *não disponível nesta entrega* (sem Android SDK no ambiente; módulo e controles por toque não implementados). Veja as limitações em `docs/SPRINT4.md`.
+**Android** (requer Android SDK; no zsh defina `export ANDROID_HOME=$HOME/Android/Sdk`):
+
+```bash
+./gradlew :android:assembleDebug
+# APK: android/build/outputs/apk/debug/android-debug.apk
+adb install -r android/build/outputs/apk/debug/android-debug.apk
+```
+
+No Android: toque na tela de login entra como convidado; botões virtuais (W/A/S/D, C, R, Q) à direita. Servidor padrão no emulador: `http://10.0.2.2:8080`. APK ainda não testado em aparelho.

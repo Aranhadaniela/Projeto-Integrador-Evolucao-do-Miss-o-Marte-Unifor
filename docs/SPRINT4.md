@@ -9,8 +9,8 @@ Entrega fora do prazo (29/11). Foi aplicado o **corte de emergência**: T0, T1, 
 | T0 Diagnóstico | feito | seção "Diagnóstico" abaixo |
 | T1 Linha de base desktop | feito | `./gradlew test build` OK (core, lwjgl3); `server`: `./gradlew test` OK |
 | T2 Endereço do servidor | feito | `ConfigServidor` + `ConfigServidorTest` (4 testes) |
-| T3 Módulo Android | **não feito** | sem Android SDK (ver limitações) |
-| T4 Controles por toque | **não feito** | depende do T3 |
+| T3 Módulo Android | feito (APK gerado; não testado em aparelho) | `./gradlew :android:assembleDebug` → `android/build/outputs/apk/debug/android-debug.apk` (~1,8 MB) |
+| T4 Controles por toque | feito | `MapeadorToque` (puro) + `MapeadorToqueTest`; botões virtuais só no Android |
 | T5 Servidor para publicação | feito | `/actuator/health`, variáveis de ambiente, `HealthEndpointTest` |
 | T6 Melhoria | **não implementada** | sem tempo |
 | T7 Regressão | parcial | testes automatizados; partida manual no desktop não foi exercitada neste ambiente |
@@ -21,7 +21,7 @@ Entrega fora do prazo (29/11). Foi aplicado o **corte de emergência**: T0, T1, 
 
 - Desktop: compila e os testes do core passam. A execução gráfica (`./gradlew run`) não foi aberta nesta verificação (ambiente sem sessão gráfica interativa).
 - Sprint 3: o servidor sobe, cadastra/loga e responde; `server` com testes passando.
-- Android SDK: `ANDROID_HOME` vazio, `sdkmanager` e `adb` ausentes.
+- Android SDK: o `ANDROID_HOME` só está definido no `~/.bashrc` (não no zsh): SDK em `~/Android/Sdk` (platforms 35/36). No zsh use `export ANDROID_HOME=$HOME/Android/Sdk` ou `sdk.dir` em `local.properties` (ignorado pelo Git). O diagnóstico inicial dizia "ausente" por esse motivo.
 - Ausente: módulo `android`, entrada por toque, configuração de produção, health check (agora existem os dois últimos).
 - Havia alterações **não commitadas** de terceiros em `GameScreen.java` e `MissaoMarteGame.java` (seleção de nível 1/2/3 e correção de ESC). Não foram incluídas nos commits da Sprint 4.
 
@@ -57,8 +57,8 @@ Os dados (usuários e partidas) ficam em um único arquivo H2: `<MARTE_H2_PATH>.
 
 ## Limitações
 
-- **APK não gerado**: sem Android SDK (`ANDROID_HOME` vazio, `sdkmanager` ausente), e o módulo `android` não foi criado — criá-lo sem poder compilar geraria configuração não verificada, contra a regra de verificar antes de concluir. Próximo passo: instalar o SDK, criar `android/` reutilizando `core`.
-- **Toque**: não implementado (depende do módulo Android). Proposta: classe pura `MapeadorToque` no `core`, com testes.
+- **Android**: APK de debug gerado, mas **não instalado nem executado** em emulador/aparelho nesta entrega. Sem teclado físico, o login Android é pulado com um toque (modo convidado); cadastro/login no celular não foi implementado. No Android o servidor padrão é `http://10.0.2.2:8080` (host do emulador); `usesCleartextTraffic` está ligado porque o servidor local é HTTP. `minSdk 26`, `compileSdk 35`, AGP 8.5.2.
+- **Toque**: botões W/A/S/D, C, R e Q no canto direito, mapeados por `MapeadorToque`; o desktop não os desenha nem os usa (continua só com teclado).
 - **Melhoria (T6)**: não implementada.
 - Quadro Kanban: atualizado por issues; cartões do GitHub Project dependem de permissão de `gh` (escopo `project`).
 - Servidor não foi publicado em nuvem (fora do escopo).
@@ -71,6 +71,6 @@ Ver "Resultados" ao final deste arquivo.
 
 - Raiz (`core`, `lwjgl3`): `./gradlew clean test build` → BUILD SUCCESSFUL.
 - `server/`: `./gradlew clean test build` → BUILD SUCCESSFUL (inclui `HealthEndpointTest`).
-- Android: não executado (sem SDK).
+- Android: `./gradlew :android:assembleDebug` → BUILD SUCCESSFUL (APK em `android/build/outputs/apk/debug/`).
 - Segredos: `git grep` e busca no histórico por `secret`/`password` com valor literal não encontraram nada; o segredo do token só vem do ambiente.
 - Alterações intencionais: apenas a leitura do endereço do servidor (antes: só variável de ambiente; depois: ambiente → arquivo → padrão, mesmo padrão `localhost:8080`).

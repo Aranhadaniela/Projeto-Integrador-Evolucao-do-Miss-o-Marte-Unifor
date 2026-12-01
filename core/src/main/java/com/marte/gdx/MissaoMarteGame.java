@@ -1,6 +1,8 @@
 package com.marte.gdx;
 
+import com.badlogic.gdx.Application;
 import com.badlogic.gdx.Game;
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.marte.api.ConfigServidor;
@@ -26,12 +28,17 @@ public class MissaoMarteGame extends Game {
 
     @Override
     public void create() {
-        String url = ConfigServidor.resolverUrl(System.getenv(), Path.of("marte-client.properties"));
+        // No Android o diretorio de trabalho nao e gravavel: usa o armazenamento local do app, e o
+        // padrao aponta para o computador host do emulador (10.0.2.2).
+        boolean android = Gdx.app.getType() == Application.ApplicationType.Android;
+        Path base = android ? Path.of(Gdx.files.getLocalStoragePath()) : Path.of(".");
+        String url = ConfigServidor.resolverUrl(System.getenv(), base.resolve("marte-client.properties"),
+                android ? "http://10.0.2.2:8080" : ConfigServidor.URL_PADRAO);
 
         this.session = new Session();
         this.api = new HttpMarteApi(url, session);
         try {
-            this.ranking = new Ranking(Path.of("ranking.json"));
+            this.ranking = new Ranking(base.resolve("ranking.json"));
         } catch (IOException e) {
             throw new GdxRuntimeException("Erro ao acessar o ranking local: " + e.getMessage(), e);
         }
