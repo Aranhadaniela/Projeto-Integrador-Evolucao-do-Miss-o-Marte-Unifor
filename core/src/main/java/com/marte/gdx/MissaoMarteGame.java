@@ -3,6 +3,7 @@ package com.marte.gdx;
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.utils.GdxRuntimeException;
+import com.marte.api.ConfigServidor;
 import com.marte.api.HttpMarteApi;
 import com.marte.api.MarteApi;
 import com.marte.api.Session;
@@ -18,8 +19,6 @@ import java.nio.file.Path;
  */
 public class MissaoMarteGame extends Game {
 
-    static final String URL_PADRAO = "http://localhost:8080";
-
     private Session session;
     private MarteApi api;
     private Ranking ranking;
@@ -27,8 +26,7 @@ public class MissaoMarteGame extends Game {
 
     @Override
     public void create() {
-        String url = System.getenv("MARTE_SERVER_URL");
-        if (url == null || url.isBlank()) url = URL_PADRAO;
+        String url = ConfigServidor.resolverUrl(System.getenv(), Path.of("marte-client.properties"));
 
         this.session = new Session();
         this.api = new HttpMarteApi(url, session);

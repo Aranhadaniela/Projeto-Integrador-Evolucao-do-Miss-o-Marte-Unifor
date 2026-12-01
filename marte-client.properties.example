@@ -1,0 +1,3 @@
+# Copie para marte-client.properties (nao versionado) e ajuste.
+# A variavel de ambiente MARTE_SERVER_URL, se definida, tem prioridade.
+server.url=http://localhost:8080
