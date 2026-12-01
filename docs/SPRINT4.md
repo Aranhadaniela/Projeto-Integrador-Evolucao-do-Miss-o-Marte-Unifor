@@ -9,7 +9,7 @@ Entrega fora do prazo (29/11). Foi aplicado o **corte de emergência**: T0, T1, 
 | T0 Diagnóstico | feito | seção "Diagnóstico" abaixo |
 | T1 Linha de base desktop | feito | `./gradlew test build` OK (core, lwjgl3); `server`: `./gradlew test` OK |
 | T2 Endereço do servidor | feito | `ConfigServidor` + `ConfigServidorTest` (4 testes) |
-| T3 Módulo Android | feito (APK gerado; não testado em aparelho) | `./gradlew :android:assembleDebug` → `android/build/outputs/apk/debug/android-debug.apk` (~1,8 MB) |
+| T3 Módulo Android | feito (APK gerado e executado no emulador `Medium_Phone_API_36.1`) | `./gradlew :android:assembleDebug` → `android/build/outputs/apk/debug/android-debug.apk` (~1,8 MB) |
 | T4 Controles por toque | feito | `MapeadorToque` (puro) + `MapeadorToqueTest`; botões virtuais só no Android |
 | T5 Servidor para publicação | feito | `/actuator/health`, variáveis de ambiente, `HealthEndpointTest` |
 | T6 Melhoria | **não implementada** | sem tempo |
@@ -55,9 +55,13 @@ Verificado: o jar subiu com `MARTE_PORT=18081` e `MARTE_H2_PATH` em diretório t
 
 Os dados (usuários e partidas) ficam em um único arquivo H2: `<MARTE_H2_PATH>.mv.db` (padrão `server/data/marte.mv.db`, ignorado pelo Git). Backup: **pare o servidor** e copie o arquivo (`cp marte.mv.db marte-AAAA-MM-DD.mv.db`); restaurar é copiar de volta com o servidor parado. Copiar com o servidor ligado pode gerar cópia inconsistente.
 
+## Alteração em código da Sprint 3 (justificada)
+
+`HttpMarteApi` usava `java.net.http.HttpClient`, que não existe no Android: o app fechava ao abrir (`NoClassDefFoundError`, achado no emulador). O transporte foi trocado por `HttpURLConnection` (assíncrono via `CompletableFuture`), mantendo a interface `MarteApi`, as mensagens de erro e os testes de `HttpMarteApiTest`, que continuam passando. Também em `MissaoMarteGame`: no Android o ranking local e o arquivo de configuração ficam no armazenamento do app, e o servidor padrão é `10.0.2.2:8080`.
+
 ## Limitações
 
-- **Android**: APK de debug gerado, mas **não instalado nem executado** em emulador/aparelho nesta entrega. Sem teclado físico, o login Android é pulado com um toque (modo convidado); cadastro/login no celular não foi implementado. No Android o servidor padrão é `http://10.0.2.2:8080` (host do emulador); `usesCleartextTraffic` está ligado porque o servidor local é HTTP. `minSdk 26`, `compileSdk 35`, AGP 8.5.2.
+- **Android**: APK de debug gerado e testado **só no emulador** (abre, entra como convidado, desenha os botões e o toque em D moveu a nave uma casa); não foi testado em aparelho físico. Sem teclado físico, o login Android é pulado com um toque (modo convidado); cadastro/login no celular não foi implementado. No Android o servidor padrão é `http://10.0.2.2:8080` (host do emulador); `usesCleartextTraffic` está ligado porque o servidor local é HTTP. `minSdk 26`, `compileSdk 35`, AGP 8.5.2.
 - **Toque**: botões W/A/S/D, C, R e Q no canto direito, mapeados por `MapeadorToque`; o desktop não os desenha nem os usa (continua só com teclado).
 - **Melhoria (T6)**: não implementada.
 - Quadro Kanban: atualizado por issues; cartões do GitHub Project dependem de permissão de `gh` (escopo `project`).

@@ -3,20 +3,20 @@ package com.marte.api;
 import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.time.Duration;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionException;
 
-/** Implementacao HTTP (java.net.http, sendAsync). Mantem o token na Session. */
+/** Implementacao HTTP (HttpURLConnection, assincrona; funciona no desktop e no Android). Mantem o token na Session. */
 public class HttpMarteApi implements MarteApi {
 
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     private final String baseUrl;
     private final Session session;
 
@@ -71,35 +71,61 @@ public class HttpMarteApi implements MarteApi {
         return send(post(path, body, false)).thenAccept(json -> session.start(json.getString("token"), json.getString("username")));
     }
 
-    private HttpRequest get(String path) {
-        return builder(path, true).GET().build();
+    private record Req(String method, String path, String body, boolean auth) {
     }
 
-    private HttpRequest post(String path, String body, boolean auth) {
-        return builder(path, auth).header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(body)).build();
+    private Req get(String path) {
+        return new Req("GET", path, null, true);
     }
 
-    private HttpRequest.Builder builder(String path, boolean auth) {
-        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(baseUrl + path)).timeout(Duration.ofSeconds(10));
-        if (auth && session.isLoggedIn()) b.header("Authorization", "Bearer " + session.token());
-        return b;
+    private Req post(String path, String body, boolean auth) {
+        return new Req("POST", path, body, auth);
     }
 
-    private CompletableFuture<JsonValue> send(HttpRequest request) {
-        return http.sendAsync(request, HttpResponse.BodyHandlers.ofString())
-                .handle((resp, err) -> {
-                    if (err != null) {
-                        Throwable cause = err instanceof CompletionException && err.getCause() != null ? err.getCause() : err;
-                        throw new ApiClientException(0, "falha de conexao: " + cause.getClass().getSimpleName());
+    private CompletableFuture<JsonValue> send(Req req) {
+        return CompletableFuture.supplyAsync(() -> {
+            int status;
+            String corpo;
+            try {
+                HttpURLConnection c = (HttpURLConnection) new URL(baseUrl + req.path()).openConnection();
+                try {
+                    c.setConnectTimeout(5000);
+                    c.setReadTimeout(10000);
+                    c.setRequestMethod(req.method());
+                    if (req.auth() && session.isLoggedIn()) c.setRequestProperty("Authorization", "Bearer " + session.token());
+                    if (req.body() != null) {
+                        c.setDoOutput(true);
+                        c.setRequestProperty("Content-Type", "application/json");
+                        try (OutputStream out = c.getOutputStream()) {
+                            out.write(req.body().getBytes(StandardCharsets.UTF_8));
+                        }
                     }
-                    JsonValue json = parse(resp.body());
-                    if (resp.statusCode() >= 400) {
-                        String msg = json != null && json.has("message") ? json.getString("message") : "erro " + resp.statusCode();
-                        throw new ApiClientException(resp.statusCode(), msg);
-                    }
-                    return json;
-                });
+                    status = c.getResponseCode();
+                    InputStream in = status >= 400 ? c.getErrorStream() : c.getInputStream();
+                    corpo = in == null ? "" : lerTudo(in);
+                } finally {
+                    c.disconnect();
+                }
+            } catch (IOException | RuntimeException e) {
+                throw new ApiClientException(0, "falha de conexao: " + e.getClass().getSimpleName());
+            }
+            JsonValue json = parse(corpo);
+            if (status >= 400) {
+                String msg = json != null && json.has("message") ? json.getString("message") : "erro " + status;
+                throw new ApiClientException(status, msg);
+            }
+            return json;
+        });
+    }
+
+    private static String lerTudo(InputStream in) throws IOException {
+        try (in) {
+            ByteArrayOutputStream buf = new ByteArrayOutputStream();
+            byte[] b = new byte[4096];
+            int n;
+            while ((n = in.read(b)) > 0) buf.write(b, 0, n);
+            return buf.toString(StandardCharsets.UTF_8);
+        }
     }
 
     private static JsonValue parse(String body) {

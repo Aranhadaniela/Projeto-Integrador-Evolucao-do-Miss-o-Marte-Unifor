@@ -70,4 +70,4 @@ Variáveis opcionais: `MARTE_PORT`, `MARTE_H2_PATH`, `MARTE_DB_URL`, `MARTE_DB_U
 adb install -r android/build/outputs/apk/debug/android-debug.apk
 ```
 
-No Android: toque na tela de login entra como convidado; botões virtuais (W/A/S/D, C, R, Q) à direita. Servidor padrão no emulador: `http://10.0.2.2:8080`. APK ainda não testado em aparelho.
+No Android: toque na tela de login entra como convidado; botões virtuais (W/A/S/D, C, R, Q) à direita. Servidor padrão no emulador: `http://10.0.2.2:8080`. Testado no emulador; não em aparelho físico.
