@@ -24,6 +24,23 @@ class MapeadorToqueTest {
     }
 
     @Test
+    void botoesDeNivelMenuERanking() {
+        assertEquals('1', MapeadorToque.mapear(100, 320));
+        assertEquals('2', MapeadorToque.mapear(100, 270));
+        assertEquals('3', MapeadorToque.mapear(100, 220));
+        assertEquals('g', MapeadorToque.mapear(100, 160));
+        assertEquals('m', MapeadorToque.mapear(100, 110));
+    }
+
+    @Test
+    void botoesLateraisNaoInvademOTabuleiro() {
+        // O tabuleiro (raio 5, casas de 46) comeca em x = 227.
+        for (MapeadorToque.Botao b : MapeadorToque.botoes()) {
+            if (b.x() < 400) assertTrue(b.x() + b.largura() <= 227, b.rotulo());
+        }
+    }
+
+    @Test
     void toqueNoTabuleiroOuForaNaoGeraComando() {
         assertEquals(MapeadorToque.NENHUM, MapeadorToque.mapear(480, 320));
         assertEquals(MapeadorToque.NENHUM, MapeadorToque.mapear(-5, -5));

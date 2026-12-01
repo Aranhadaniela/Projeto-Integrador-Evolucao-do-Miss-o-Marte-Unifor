@@ -61,7 +61,8 @@ public class MissaoMarteGame extends Game {
     private void trocarTela(Screen nova) {
         Screen antiga = getScreen();
         setScreen(nova);
-        if (antiga != null) antiga.dispose();
+        // Libera a tela anterior fora do callback de entrada, no proximo ciclo do render.
+        if (antiga != null) Gdx.app.postRunnable(antiga::dispose);
     }
 
     @Override

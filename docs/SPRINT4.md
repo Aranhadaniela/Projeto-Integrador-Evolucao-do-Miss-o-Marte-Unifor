@@ -59,10 +59,19 @@ Os dados (usuários e partidas) ficam em um único arquivo H2: `<MARTE_H2_PATH>.
 
 `HttpMarteApi` usava `java.net.http.HttpClient`, que não existe no Android: o app fechava ao abrir (`NoClassDefFoundError`, achado no emulador). O transporte foi trocado por `HttpURLConnection` (assíncrono via `CompletableFuture`), mantendo a interface `MarteApi`, as mensagens de erro e os testes de `HttpMarteApiTest`, que continuam passando. Também em `MissaoMarteGame`: no Android o ranking local e o arquivo de configuração ficam no armazenamento do app, e o servidor padrão é `10.0.2.2:8080`.
 
+## Refatoração de usabilidade (desktop e celular)
+
+Antes: no celular só havia botões de movimento; não dava para trocar o nível nem voltar ao menu, e no fim da partida o botão R por toque não funcionava. Depois:
+- `GameScreen.handleInput` passou a ter um único vocabulário de ações (`w a s d c q r 1 2 3 g m`) alimentado por teclado **ou** por botões, sem lógica duplicada.
+- Novos botões na lateral esquerda: níveis 1/2/3 (o atual fica destacado), `G Ranking` e `MENU`. A tecla Voltar do Android também abre o menu.
+- Os botões aparecem e respondem a clique do mouse também no **desktop** (mudança intencional; o teclado continua igual).
+- `MapeadorToque` ganhou os novos botões e testes (posições, sem sobreposição, sem invadir o tabuleiro).
+- Esta mudança também incorpora a seleção de nível por teclas 1/2/3 e a correção do ESC no primeiro frame, que estavam sem commit.
+
 ## Limitações
 
 - **Android**: APK de debug gerado e testado **só no emulador** (abre, entra como convidado, desenha os botões e o toque em D moveu a nave uma casa); não foi testado em aparelho físico. Sem teclado físico, o login Android é pulado com um toque (modo convidado); cadastro/login no celular não foi implementado. No Android o servidor padrão é `http://10.0.2.2:8080` (host do emulador); `usesCleartextTraffic` está ligado porque o servidor local é HTTP. `minSdk 26`, `compileSdk 35`, AGP 8.5.2.
-- **Toque**: botões W/A/S/D, C, R e Q no canto direito, mapeados por `MapeadorToque`; o desktop não os desenha nem os usa (continua só com teclado).
+- **Toque**: botões W/A/S/D, C, R e Q no canto direito (mais os de nível, ranking e menu à esquerda), mapeados por `MapeadorToque`; o desktop não os desenha nem os usa (continua só com teclado).
 - **Melhoria (T6)**: não implementada.
 - Quadro Kanban: atualizado por issues; cartões do GitHub Project dependem de permissão de `gh` (escopo `project`).
 - Servidor não foi publicado em nuvem (fora do escopo).

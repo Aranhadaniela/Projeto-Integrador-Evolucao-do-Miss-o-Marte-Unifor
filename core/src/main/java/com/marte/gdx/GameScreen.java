@@ -37,7 +37,7 @@ public class GameScreen extends ScreenAdapter {
     private static final int SAMPLE_RATE = 22050;
 
     private final MissaoMarteGame game;
-    private final Dificuldade dificuldade;
+    private Dificuldade dificuldade;
     private final int radius;
     private final Random random = new Random();
 
@@ -58,6 +58,7 @@ public class GameScreen extends ScreenAdapter {
     private String hudStatus;
 
     // Integracao com o servidor (estado so de apresentacao; as regras ficam em Partida).
+    private boolean primeiroFrame = true;
     private int idPartida;
     private boolean publicada;
     private String statusEnvio = "";
@@ -140,7 +141,7 @@ public class GameScreen extends ScreenAdapter {
                 ? 30
                 : (dificuldade == Dificuldade.DIFICIL ? 45 : 20);
 
-        this.hudStatus = "WASD/Setas: mover | C: embarcar | R: reiniciar | Q: sair | G: ranking | ESC: login";
+        this.hudStatus = "Mover: WASD/setas ou botoes | C: embarcar | R: reiniciar | 1/2/3: nivel | G: ranking | ESC/Voltar: menu";
 
         int totalPax = (dificuldade == Dificuldade.FACIL) ? 4 : 5;
         int hazards = (dificuldade == Dificuldade.FACIL)
@@ -212,13 +213,9 @@ public class GameScreen extends ScreenAdapter {
         return false;
     }
 
-    private boolean toqueAtivo() {
-        return Gdx.app.getType() == com.badlogic.gdx.Application.ApplicationType.Android;
-    }
-
-    /** Toque na tela (botoes virtuais, so no Android): traduzido por {@link MapeadorToque}. */
+    /** Toque ou clique nos botoes da tela, traduzido por {@link MapeadorToque} (vale no desktop e no Android). */
     private char comandoPorToque() {
-        if (!toqueAtivo() || !Gdx.input.justTouched()) return 0;
+        if (!Gdx.input.justTouched()) return 0;
         com.badlogic.gdx.math.Vector3 p =
                 camera.unproject(new com.badlogic.gdx.math.Vector3(Gdx.input.getX(), Gdx.input.getY(), 0),
                         viewport.getScreenX(), viewport.getScreenY(),
@@ -226,61 +223,79 @@ public class GameScreen extends ScreenAdapter {
         return MapeadorToque.mapear(p.x, p.y);
     }
 
-    private void desenharBotoesToque() {
+    private static boolean tecla(int... teclas) {
+        for (int t : teclas) {
+            if (Gdx.input.isKeyJustPressed(t)) return true;
+        }
+        return false;
+    }
+
+    /** Teclado mapeado para o mesmo vocabulario de acoes dos botoes. */
+    private static char acaoDeTeclado() {
+        if (tecla(Input.Keys.ESCAPE, Input.Keys.BACK)) return 'm';
+        if (tecla(Input.Keys.G)) return 'g';
+        if (tecla(Input.Keys.NUM_1)) return '1';
+        if (tecla(Input.Keys.NUM_2)) return '2';
+        if (tecla(Input.Keys.NUM_3)) return '3';
+        if (tecla(Input.Keys.R)) return 'r';
+        if (tecla(Input.Keys.W, Input.Keys.UP)) return 'w';
+        if (tecla(Input.Keys.S, Input.Keys.DOWN)) return 's';
+        if (tecla(Input.Keys.A, Input.Keys.LEFT)) return 'a';
+        if (tecla(Input.Keys.D, Input.Keys.RIGHT)) return 'd';
+        if (tecla(Input.Keys.C)) return 'c';
+        if (tecla(Input.Keys.Q)) return 'q';
+        return 0;
+    }
+
+    private static char nivelDoBotao(Dificuldade d) {
+        return d == Dificuldade.FACIL ? '1' : (d == Dificuldade.MEDIO ? '2' : '3');
+    }
+
+    private void desenharBotoes() {
         for (MapeadorToque.Botao b : MapeadorToque.botoes()) {
-            batch.setColor(1f, 1f, 1f, 0.35f);
+            boolean atual = b.comando() == nivelDoBotao(dificuldade)
+                    || (b.comando() == 'g' && mostrarRanking);
+            batch.setColor(atual ? Color.GOLD : Color.WHITE);
+            batch.setColor(batch.getColor().r, batch.getColor().g, batch.getColor().b, atual ? 0.55f : 0.30f);
             batch.draw(tileTex, b.x(), b.y(), b.largura(), b.altura());
             batch.setColor(Color.WHITE);
-            font.setColor(Color.WHITE);
-            font.draw(batch, b.rotulo(), b.x() + b.largura() / 2f - 6f, b.y() + b.altura() / 2f + 8f);
+            font.setColor(atual ? Color.GOLD : Color.WHITE);
+            float tx = b.largura() > 100f ? b.x() + 14f : b.x() + b.largura() / 2f - 6f;
+            font.draw(batch, b.rotulo(), tx, b.y() + b.altura() / 2f + 8f);
         }
     }
 
     private void handleInput() {
-        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
-            game.voltarAoLogin();
-            return;
-        }
+        char acao = acaoDeTeclado();
+        if (acao == 0) acao = comandoPorToque();
 
-        if (Gdx.input.isKeyJustPressed(Input.Keys.G)) {
-            mostrarRanking = !mostrarRanking;
-            if (mostrarRanking) carregarRankingGlobal();
-        }
-
-        if (Gdx.input.isKeyJustPressed(Input.Keys.R)) {
-            resetMatch();
-            playTone(520.0, 0.08, 0.25);
-            return;
+        switch (acao) {
+            case 'm':
+                game.voltarAoLogin();
+                return;
+            case 'g':
+                mostrarRanking = !mostrarRanking;
+                if (mostrarRanking) carregarRankingGlobal();
+                return;
+            case '1':
+            case '2':
+            case '3':
+                dificuldade = acao == '1' ? Dificuldade.FACIL
+                        : (acao == '2' ? Dificuldade.MEDIO : Dificuldade.DIFICIL);
+                resetMatch();
+                playTone(520.0, 0.08, 0.25);
+                return;
+            case 'r':
+                resetMatch();
+                playTone(520.0, 0.08, 0.25);
+                return;
+            default:
+                break;
         }
 
         if (partida.isEncerrada()) return;
 
-        char comando = 0;
-
-        if (Gdx.input.isKeyJustPressed(Input.Keys.W)
-                || Gdx.input.isKeyJustPressed(Input.Keys.UP)) {
-            comando = 'w';
-        } else if (Gdx.input.isKeyJustPressed(Input.Keys.S)
-                || Gdx.input.isKeyJustPressed(Input.Keys.DOWN)) {
-            comando = 's';
-        } else if (Gdx.input.isKeyJustPressed(Input.Keys.A)
-                || Gdx.input.isKeyJustPressed(Input.Keys.LEFT)) {
-            comando = 'a';
-        } else if (Gdx.input.isKeyJustPressed(Input.Keys.D)
-                || Gdx.input.isKeyJustPressed(Input.Keys.RIGHT)) {
-            comando = 'd';
-        } else if (Gdx.input.isKeyJustPressed(Input.Keys.C)) {
-            comando = 'c';
-        } else if (Gdx.input.isKeyJustPressed(Input.Keys.Q)) {
-            comando = 'q';
-        }
-
-        if (comando == 0) comando = comandoPorToque();
-        if (comando == 'r') {
-            resetMatch();
-            playTone(520.0, 0.08, 0.25);
-            return;
-        }
+        char comando = acao;
         if (comando == 0) return;
 
         int vidasAntes = partida.getVidas();
@@ -419,7 +434,13 @@ public class GameScreen extends ScreenAdapter {
 
     @Override
     public void render(float delta) {
-        handleInput();
+        // O ESC que levou a esta tela (convidado) ainda conta como "recem pressionado" no primeiro
+        // frame; ignorar a entrada nele evita voltar ao login na mesma hora.
+        if (primeiroFrame) {
+            primeiroFrame = false;
+        } else {
+            handleInput();
+        }
         publicarSeTerminou();
 
         Gdx.gl.glClearColor(0.05f, 0.07f, 0.13f, 1f);
@@ -491,7 +512,7 @@ public class GameScreen extends ScreenAdapter {
             font.draw(batch, statusEnvio, 20f, 54f);
         }
 
-        if (toqueAtivo()) desenharBotoesToque();
+        desenharBotoes();
         if (mostrarRanking) desenharRanking();
 
         batch.end();

@@ -4,7 +4,7 @@ import java.util.List;
 
 /**
  * Traduz um toque (em coordenadas do mundo 960x640, y para cima) em um comando do jogo
- * ('w','a','s','d','c','q','r'). Classe pura: sem libGDX nem Android, testavel sem janela.
+ * ('w','a','s','d','c','q','r', '1','2','3' = nivel, 'g' = ranking, 'm' = menu). Classe pura: sem libGDX nem Android, testavel sem janela.
  */
 public final class MapeadorToque {
 
@@ -26,7 +26,12 @@ public final class MapeadorToque {
             new Botao('s', "S", 818f, 78f, T, T),
             new Botao('c', "C", 818f, 330f, T, T),
             new Botao('r', "R", 818f, 410f, T, T),
-            new Botao('q', "Q", 818f, 490f, T, T));
+            new Botao('q', "Q", 818f, 490f, T, T),
+            new Botao('1', "1  Facil", 20f, 300f, 180f, 44f),
+            new Botao('2', "2  Medio", 20f, 250f, 180f, 44f),
+            new Botao('3', "3  Dificil", 20f, 200f, 180f, 44f),
+            new Botao('g', "G  Ranking", 20f, 140f, 180f, 44f),
+            new Botao('m', "MENU", 20f, 90f, 180f, 44f));
 
     private MapeadorToque() {
     }
