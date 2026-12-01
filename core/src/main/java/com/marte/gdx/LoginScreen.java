@@ -31,7 +31,10 @@ public class LoginScreen extends ScreenAdapter {
 
     private final StringBuilder usuario = new StringBuilder();
     private final StringBuilder senha = new StringBuilder();
-    private boolean focoNaSenha;
+    private static final int FOCO_USUARIO = 0;
+    private static final int FOCO_SENHA = 1;
+    private static final int FOCO_MODO = 2;
+    private int foco = FOCO_USUARIO;
     private boolean modoRegistro;
     private boolean ocupado;
     private String mensagem = "Entre, registre-se ou jogue como convidado.";
@@ -66,17 +69,19 @@ public class LoginScreen extends ScreenAdapter {
         if (ocupado) return true;
         switch (keycode) {
             case Input.Keys.TAB:
-            case Input.Keys.UP:
             case Input.Keys.DOWN:
-                focoNaSenha = !focoNaSenha;
+                foco = (foco + 1) % 3;
+                return true;
+            case Input.Keys.UP:
+                foco = (foco + 2) % 3;
                 return true;
             case Input.Keys.F1:
-                modoRegistro = !modoRegistro;
-                mensagem = modoRegistro ? "Modo cadastro." : "Modo entrar.";
-                mensagemDeErro = false;
+            case Input.Keys.F2:
+                alternarModo();
                 return true;
             case Input.Keys.ENTER:
-                enviar();
+                if (foco == FOCO_MODO) alternarModo();
+                else enviar();
                 return true;
             case Input.Keys.ESCAPE:
                 game.iniciarJogo();
@@ -86,8 +91,19 @@ public class LoginScreen extends ScreenAdapter {
         }
     }
 
+    private void alternarModo() {
+        modoRegistro = !modoRegistro;
+        mensagem = modoRegistro ? "Modo cadastro." : "Modo entrar.";
+        mensagemDeErro = false;
+    }
+
     private boolean aoDigitar(char c) {
         if (ocupado) return true;
+        if (foco == FOCO_MODO) {
+            if (c == ' ') alternarModo();
+            return true;
+        }
+        boolean focoNaSenha = foco == FOCO_SENHA;
         StringBuilder campo = focoNaSenha ? senha : usuario;
         if (c == '\b') {
             if (campo.length() > 0) campo.setLength(campo.length() - 1);
@@ -161,18 +177,22 @@ public class LoginScreen extends ScreenAdapter {
         font.setColor(Color.GOLD);
         font.draw(batch, "MISSAO MARTE - " + (modoRegistro ? "CADASTRO" : "ENTRAR"), 280f, 520f);
 
-        font.setColor(focoNaSenha ? Color.LIGHT_GRAY : Color.WHITE);
-        font.draw(batch, "Usuario: " + usuario + (!focoNaSenha && !ocupado ? "_" : ""), 280f, 440f);
+        font.setColor(foco == FOCO_USUARIO ? Color.WHITE : Color.LIGHT_GRAY);
+        font.draw(batch, "Usuario: " + usuario + (foco == FOCO_USUARIO && !ocupado ? "_" : ""), 280f, 440f);
 
-        font.setColor(focoNaSenha ? Color.WHITE : Color.LIGHT_GRAY);
-        font.draw(batch, "Senha:   " + "*".repeat(senha.length()) + (focoNaSenha && !ocupado ? "_" : ""),
+        font.setColor(foco == FOCO_SENHA ? Color.WHITE : Color.LIGHT_GRAY);
+        font.draw(batch, "Senha:   " + "*".repeat(senha.length()) + (foco == FOCO_SENHA && !ocupado ? "_" : ""),
                 280f, 390f);
 
+        font.setColor(foco == FOCO_MODO ? Color.GOLD : Color.LIGHT_GRAY);
+        font.draw(batch, (foco == FOCO_MODO ? "> " : "  ") + "[ "
+                + (modoRegistro ? "CADASTRAR" : "ENTRAR") + " ]  (ENTER ou espaco troca)", 280f, 350f);
+
         font.setColor(mensagemDeErro ? Color.SCARLET : Color.CYAN);
-        font.draw(batch, mensagem, 280f, 320f);
+        font.draw(batch, mensagem, 280f, 300f);
 
         font.setColor(Color.LIGHT_GRAY);
-        font.draw(batch, "TAB: trocar campo | ENTER: confirmar | F1: entrar/cadastrar", 180f, 120f);
+        font.draw(batch, "TAB: proximo campo | ENTER: confirmar | no item [ENTRAR]: ENTER troca para CADASTRAR", 180f, 120f);
         font.draw(batch, "ESC: jogar como convidado (ranking local)", 180f, 90f);
 
         batch.end();
