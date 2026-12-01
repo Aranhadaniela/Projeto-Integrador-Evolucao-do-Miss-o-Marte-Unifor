@@ -13,7 +13,8 @@ O build é gerenciado pelo Gradle Wrapper e os testes usam JUnit 5. A análise d
 ## Sprint 2 — libGDX Desktop
 
 - Módulos `core` (lógica e tela) e `lwjgl3` (`DesktopLauncher`).
-- Controles: `WASD`/setas para mover, `C` para embarcar e `R` para reiniciar.
+- Controles: `WASD`/setas para mover, `C` para embarcar, `R` para reiniciar e `Q` para encerrar a partida.
+- Ciclo de vida do libGDX, recursos, HUD e validação: [`docs/SPRINT2.md`](docs/SPRINT2.md).
 
 ## Como executar
 
