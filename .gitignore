@@ -1,2 +1,7 @@
 build/
 .gradle/
+**/build/
+ranking.json
+.idea/
+*.iml
+**/bin/

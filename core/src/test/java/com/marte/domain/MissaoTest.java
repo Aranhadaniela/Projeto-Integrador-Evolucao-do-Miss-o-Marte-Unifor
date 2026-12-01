@@ -30,4 +30,31 @@ class MissaoTest {
         assertTrue(missao.verificaColisao());
         assertFalse(missao.vitoriaAlcancada());
     }
+
+    @Test
+void deveReconhecerVitoriaQuandoNaveRetornaABase() {
+    Nave nave = new Nave("A-1", 3);
+    Missao missao = new Missao(nave);
+
+    // Sem passageiros restantes e na posição inicial.
+    assertTrue(missao.vitoriaAlcancada());
+
+    // Fora da posição inicial, ainda não venceu.
+    nave.moverComLimites('d', -5, 5, -5, 5);
+    assertFalse(missao.vitoriaAlcancada());
+}
+
+@Test
+void naoDeveEmbarcarPassageiroQuandoNaveEstiverCheia() {
+    Nave nave = new Nave("A-1", 1);
+
+    Passageiro primeiro = new Astronauta("Maria", 0, 0);
+    Passageiro segundo = new Engenheiro("Joao", 0, 0);
+
+    assertTrue(nave.embarcar(primeiro));
+    assertFalse(nave.embarcar(segundo));
+
+    assertEquals(1, nave.getPassageiros().size());
+}
+
 }
