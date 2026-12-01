@@ -27,6 +27,7 @@ import com.marte.domain.Inimigo;
 import com.marte.domain.Nave;
 import com.marte.domain.Passageiro;
 import com.marte.domain.Professor;
+import com.marte.input.MapeadorToque;
 import java.util.List;
 import java.util.Random;
 
@@ -211,6 +212,30 @@ public class GameScreen extends ScreenAdapter {
         return false;
     }
 
+    private boolean toqueAtivo() {
+        return Gdx.app.getType() == com.badlogic.gdx.Application.ApplicationType.Android;
+    }
+
+    /** Toque na tela (botoes virtuais, so no Android): traduzido por {@link MapeadorToque}. */
+    private char comandoPorToque() {
+        if (!toqueAtivo() || !Gdx.input.justTouched()) return 0;
+        com.badlogic.gdx.math.Vector3 p =
+                camera.unproject(new com.badlogic.gdx.math.Vector3(Gdx.input.getX(), Gdx.input.getY(), 0),
+                        viewport.getScreenX(), viewport.getScreenY(),
+                        viewport.getScreenWidth(), viewport.getScreenHeight());
+        return MapeadorToque.mapear(p.x, p.y);
+    }
+
+    private void desenharBotoesToque() {
+        for (MapeadorToque.Botao b : MapeadorToque.botoes()) {
+            batch.setColor(1f, 1f, 1f, 0.35f);
+            batch.draw(tileTex, b.x(), b.y(), b.largura(), b.altura());
+            batch.setColor(Color.WHITE);
+            font.setColor(Color.WHITE);
+            font.draw(batch, b.rotulo(), b.x() + b.largura() / 2f - 6f, b.y() + b.altura() / 2f + 8f);
+        }
+    }
+
     private void handleInput() {
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
             game.voltarAoLogin();
@@ -250,6 +275,12 @@ public class GameScreen extends ScreenAdapter {
             comando = 'q';
         }
 
+        if (comando == 0) comando = comandoPorToque();
+        if (comando == 'r') {
+            resetMatch();
+            playTone(520.0, 0.08, 0.25);
+            return;
+        }
         if (comando == 0) return;
 
         int vidasAntes = partida.getVidas();
@@ -460,6 +491,7 @@ public class GameScreen extends ScreenAdapter {
             font.draw(batch, statusEnvio, 20f, 54f);
         }
 
+        if (toqueAtivo()) desenharBotoesToque();
         if (mostrarRanking) desenharRanking();
 
         batch.end();

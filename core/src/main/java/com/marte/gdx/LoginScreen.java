@@ -65,6 +65,14 @@ public class LoginScreen extends ScreenAdapter {
         Gdx.input.setInputProcessor(null);
     }
 
+    private void tratarToque() {
+        // Em celular nao ha teclado fisico: um toque entra como convidado.
+        if (Gdx.app.getType() == com.badlogic.gdx.Application.ApplicationType.Android
+                && Gdx.input.justTouched() && !ocupado) {
+            game.iniciarJogo();
+        }
+    }
+
     private boolean aoPressionar(int keycode) {
         if (ocupado) return true;
         switch (keycode) {
@@ -167,6 +175,7 @@ public class LoginScreen extends ScreenAdapter {
 
     @Override
     public void render(float delta) {
+        tratarToque();
         Gdx.gl.glClearColor(0.05f, 0.07f, 0.13f, 1f);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
 
@@ -193,7 +202,7 @@ public class LoginScreen extends ScreenAdapter {
 
         font.setColor(Color.LIGHT_GRAY);
         font.draw(batch, "TAB: proximo campo | ENTER: confirmar | no item [ENTRAR]: ENTER troca para CADASTRAR", 180f, 120f);
-        font.draw(batch, "ESC: jogar como convidado (ranking local)", 180f, 90f);
+        font.draw(batch, "ESC (ou toque, no Android): jogar como convidado (ranking local)", 180f, 90f);
 
         batch.end();
     }
