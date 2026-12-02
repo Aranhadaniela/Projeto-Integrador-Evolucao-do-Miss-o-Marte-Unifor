@@ -26,6 +26,7 @@ public class MissaoMarteGame extends Game {
     private MarteApi api;
     private Ranking ranking;
     private PublicadorDePartida publicador;
+    private RecursosVisuais recursos;
 
     public MissaoMarteGame(Plataforma plataforma) {
         this.plataforma = plataforma;
@@ -45,6 +46,8 @@ public class MissaoMarteGame extends Game {
             throw new GdxRuntimeException("Erro ao acessar o ranking local: " + e.getMessage(), e);
         }
         this.publicador = new PublicadorDePartida(ranking, api, session);
+        // Texturas e fontes criadas uma unica vez e compartilhadas pelas telas.
+        this.recursos = new RecursosVisuais();
 
         trocarTela(new LoginScreen(this));
     }
@@ -72,6 +75,7 @@ public class MissaoMarteGame extends Game {
         Screen atual = getScreen();
         super.dispose();
         if (atual != null) atual.dispose();
+        if (recursos != null) recursos.dispose();
     }
 
     public Plataforma getPlataforma() { return plataforma; }
@@ -79,4 +83,5 @@ public class MissaoMarteGame extends Game {
     public Session getSession() { return session; }
     public Ranking getRanking() { return ranking; }
     public PublicadorDePartida getPublicador() { return publicador; }
+    public RecursosVisuais getRecursos() { return recursos; }
 }
