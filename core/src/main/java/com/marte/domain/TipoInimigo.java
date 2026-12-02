@@ -1,14 +1,20 @@
 package com.marte.domain;
 
-/** Factory Method: cria o inimigo com o comportamento correspondente ao tipo. */
+import java.util.function.BiFunction;
+
+/** Factory Method: cada tipo sabe criar o inimigo com o seu comportamento (sem switch por tipo). */
 public enum TipoInimigo {
-    COMUM, PATRULHEIRO, PERSEGUIDOR;
+    COMUM((minX, maxX) -> new MovimentoAleatorio()),
+    PATRULHEIRO(MovimentoPatrulha::new),
+    PERSEGUIDOR((minX, maxX) -> new MovimentoPerseguidor());
+
+    private final BiFunction<Integer, Integer, ComportamentoInimigo> comportamento;
+
+    TipoInimigo(BiFunction<Integer, Integer, ComportamentoInimigo> comportamento) {
+        this.comportamento = comportamento;
+    }
 
     public Inimigo criar(int x, int y, int minX, int maxX) {
-        switch (this) {
-            case PATRULHEIRO: return new Inimigo(x, y, this, new MovimentoPatrulha(minX, maxX));
-            case PERSEGUIDOR: return new Inimigo(x, y, this, new MovimentoPerseguidor());
-            default: return new Inimigo(x, y, this, new MovimentoAleatorio());
-        }
+        return new Inimigo(x, y, this, comportamento.apply(minX, maxX));
     }
 }

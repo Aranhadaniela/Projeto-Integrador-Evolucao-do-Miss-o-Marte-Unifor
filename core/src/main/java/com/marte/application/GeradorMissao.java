@@ -5,8 +5,6 @@ import com.marte.domain.Asteroide;
 import com.marte.domain.Astronauta;
 import com.marte.domain.Dificuldade;
 import com.marte.domain.Engenheiro;
-import com.marte.domain.Inimigo;
-import com.marte.domain.Nave;
 import com.marte.domain.Passageiro;
 import com.marte.domain.Professor;
 import com.marte.domain.TipoInimigo;
@@ -14,6 +12,10 @@ import com.marte.domain.TipoInimigo;
 import java.util.Random;
 
 public class GeradorMissao {
+
+    /** Tipo do n-esimo inimigo fora do nivel facil; indices alem da tabela sao comuns. */
+    private static final TipoInimigo[] SEQUENCIA_TIPOS =
+            {TipoInimigo.COMUM, TipoInimigo.PATRULHEIRO, TipoInimigo.PERSEGUIDOR};
 
     private final Random random;
 
@@ -53,7 +55,7 @@ public class GeradorMissao {
             int x = coordenada(raio);
             int y = coordenada(raio);
 
-            if (posicaoOcupada(missao, x, y)) {
+            if (missao.posicaoOcupada(x, y)) {
                 continue;
             }
 
@@ -78,7 +80,7 @@ public class GeradorMissao {
             int x = coordenada(raio);
             int y = coordenada(raio);
 
-            if (!posicaoOcupada(missao, x, y)) {
+            if (!missao.posicaoOcupada(x, y)) {
                 missao.addAsteroide(new Asteroide(x, y));
             }
         }
@@ -87,7 +89,7 @@ public class GeradorMissao {
             int x = coordenada(raio);
             int y = coordenada(raio);
 
-            if (!posicaoOcupada(missao, x, y)) {
+            if (!missao.posicaoOcupada(x, y)) {
                 missao.addInimigo(tipoInimigo(dificuldade, missao.getInimigos().size()).criar(x, y, -raio, raio));
             }
         }
@@ -95,41 +97,11 @@ public class GeradorMissao {
 
     /** Facil: so comuns (comportamento da versao-base). Medio: o segundo e patrulheiro. Dificil: comum, patrulheiro e perseguidor. */
     public TipoInimigo tipoInimigo(Dificuldade dificuldade, int indice) {
-        if (dificuldade == Dificuldade.FACIL) return TipoInimigo.COMUM;
-        if (indice == 1) return TipoInimigo.PATRULHEIRO;
-        if (indice == 2) return TipoInimigo.PERSEGUIDOR;
-        return TipoInimigo.COMUM;
+        if (dificuldade == Dificuldade.FACIL || indice >= SEQUENCIA_TIPOS.length) return TipoInimigo.COMUM;
+        return SEQUENCIA_TIPOS[indice];
     }
 
     private int coordenada(int raio) {
         return random.nextInt(raio * 2 + 1) - raio;
-    }
-
-    private boolean posicaoOcupada(Missao missao, int x, int y) {
-        Nave nave = missao.getNave();
-
-        if (nave.getX() == x && nave.getY() == y) {
-            return true;
-        }
-
-        for (Passageiro passageiro : missao.getPassageiros()) {
-            if (passageiro.getX() == x && passageiro.getY() == y) {
-                return true;
-            }
-        }
-
-        for (Asteroide asteroide : missao.getAsteroides()) {
-            if (asteroide.getX() == x && asteroide.getY() == y) {
-                return true;
-            }
-        }
-
-        for (Inimigo inimigo : missao.getInimigos()) {
-            if (inimigo.getX() == x && inimigo.getY() == y) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }
