@@ -33,4 +33,18 @@ public final class MensagensPartida {
                 return "Resultado salvo no ranking local (convidado).";
         }
     }
+
+    public static String credenciaisIncompletas() { return "Preencha usuario e senha."; }
+
+    /** Texto do erro de login/cadastro; status 0 = servidor inalcancavel. */
+    public static String erroDeLogin(Throwable erro) {
+        Throwable causa = erro;
+        while (causa.getCause() != null && !(causa instanceof com.marte.api.ApiClientException)) {
+            causa = causa.getCause();
+        }
+        if (causa instanceof com.marte.api.ApiClientException a && a.status() == 0) {
+            return "Servidor indisponivel. Voce pode jogar como convidado (ESC).";
+        }
+        return causa.getMessage() != null ? causa.getMessage() : "Falha na operacao.";
+    }
 }

@@ -13,10 +13,12 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import com.marte.api.RankingEntry;
+import com.marte.application.EnvioDaPartida;
 import com.marte.application.GeradorMissao;
 import com.marte.application.Missao;
 import com.marte.application.Partida;
 import com.marte.application.Ranking;
+import com.marte.application.RankingGlobal;
 import com.marte.domain.Asteroide;
 import com.marte.domain.Dificuldade;
 import com.marte.domain.Inimigo;
@@ -35,6 +37,7 @@ import java.util.Random;
 public class GameScreen extends ScreenAdapter {
 
     private static final float TILE_SIZE = 46f;
+    private static final int RANKING_TOP = 5;
 
     private final MissaoMarteGame game;
     private Dificuldade dificuldade;
@@ -63,15 +66,14 @@ public class GameScreen extends ScreenAdapter {
 
     // Integracao com o servidor (estado so de apresentacao; as regras ficam em Partida).
     private boolean primeiroFrame = true;
-    private int idPartida;
-    private boolean publicada;
-    private String statusEnvio = "";
+    private final EnvioDaPartida envio;
+    private final RankingGlobal rankingGlobal;
     private boolean mostrarRanking;
-    private List<RankingEntry> rankingGlobal;
-    private String rankingGlobalStatus = "";
 
     public GameScreen(MissaoMarteGame game, Dificuldade dificuldade, int radius) {
         this.game = game;
+        this.envio = new EnvioDaPartida(game.getPublicador(), game.getSession(), Gdx.app::postRunnable);
+        this.rankingGlobal = new RankingGlobal(game.getApi(), game.getSession(), Gdx.app::postRunnable);
         this.dificuldade = dificuldade;
         this.radius = radius;
 
@@ -114,9 +116,7 @@ public class GameScreen extends ScreenAdapter {
     }
 
     private void resetMatch() {
-        this.idPartida++;
-        this.publicada = false;
-        this.statusEnvio = "";
+        envio.reiniciar();
         this.missao = new Missao(new Nave("A-1", 5));
 
         GeradorMissao gerador = new GeradorMissao(random);
@@ -163,7 +163,7 @@ public class GameScreen extends ScreenAdapter {
                 return;
             case 'g':
                 mostrarRanking = !mostrarRanking;
-                if (mostrarRanking) carregarRankingGlobal();
+                if (mostrarRanking) rankingGlobal.carregar(RANKING_TOP);
                 return;
             case '1':
             case '2':
@@ -240,46 +240,6 @@ public class GameScreen extends ScreenAdapter {
         }
     }
 
-    /** Busca o ranking global sem bloquear o render; o resultado volta pela thread do jogo. */
-    private void carregarRankingGlobal() {
-        if (!game.getSession().isLoggedIn()) {
-            rankingGlobal = null;
-            rankingGlobalStatus = "Ranking global: entre com uma conta.";
-            return;
-        }
-        rankingGlobalStatus = "Carregando ranking global...";
-        try {
-            game.getApi().ranking(5).whenComplete((lista, erro) -> Gdx.app.postRunnable(() -> {
-                if (erro == null) {
-                    rankingGlobal = lista;
-                    rankingGlobalStatus = lista.isEmpty() ? "Ranking global vazio." : "";
-                } else {
-                    rankingGlobal = null;
-                    rankingGlobalStatus = "Ranking global indisponivel.";
-                }
-            }));
-        } catch (RuntimeException e) {
-            rankingGlobalStatus = "Ranking global indisponivel.";
-        }
-    }
-
-    /** Ao fim da partida: ranking local sempre; servidor so se logado (assincrono, uma vez). */
-    private void publicarSeTerminou() {
-        if (!partida.isEncerrada() || publicada) return;
-        publicada = true;
-        final int id = idPartida;
-        statusEnvio = game.getSession().isLoggedIn()
-                ? "Enviando resultado ao servidor..."
-                : "Resultado salvo no ranking local (convidado).";
-        game.getPublicador()
-                .publicar(partida.getPontuacao(), partida.getDuracaoSegundos())
-                .thenAccept(r -> Gdx.app.postRunnable(() -> {
-                    if (id != idPartida) return;
-                    statusEnvio = MensagensPartida.envio(r);
-                    if (mostrarRanking) carregarRankingGlobal();
-                }));
-    }
-
     private void desenharRanking() {
         float x = 560f;
         float y = viewport.getWorldHeight() - 90f;
@@ -295,16 +255,16 @@ public class GameScreen extends ScreenAdapter {
         font.setColor(Color.GOLD);
         font.draw(batch, "RANKING GLOBAL (Top 5)", x, y);
         font.setColor(Color.WHITE);
-        if (rankingGlobal != null) {
-            for (RankingEntry e : rankingGlobal) {
+        if (rankingGlobal.entradas() != null) {
+            for (RankingEntry e : rankingGlobal.entradas()) {
                 y -= 22f;
                 font.draw(batch, e.position() + ". " + e.username() + " - " + e.bestScore(), x, y);
             }
         }
-        if (!rankingGlobalStatus.isEmpty()) {
+        if (!rankingGlobal.status().isEmpty()) {
             y -= 22f;
             font.setColor(Color.LIGHT_GRAY);
-            font.draw(batch, rankingGlobalStatus, x, y);
+            font.draw(batch, rankingGlobal.status(), x, y);
         }
     }
 
@@ -317,7 +277,9 @@ public class GameScreen extends ScreenAdapter {
         } else {
             handleInput();
         }
-        publicarSeTerminou();
+        envio.publicarSeTerminou(partida, () -> {
+            if (mostrarRanking) rankingGlobal.carregar(RANKING_TOP);
+        });
 
         Gdx.gl.glClearColor(0.05f, 0.07f, 0.13f, 1f);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
@@ -383,9 +345,9 @@ public class GameScreen extends ScreenAdapter {
         font.setColor(Color.GOLD);
         font.draw(batch, hudStatus, 20f, 28f);
 
-        if (!statusEnvio.isEmpty()) {
+        if (!envio.status().isEmpty()) {
             font.setColor(Color.CYAN);
-            font.draw(batch, statusEnvio, 20f, 54f);
+            font.draw(batch, envio.status(), 20f, 54f);
         }
 
         if (game.getPlataforma().usaBotoesVirtuais()) desenharBotoes();

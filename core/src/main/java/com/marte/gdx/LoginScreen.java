@@ -14,7 +14,8 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
-import com.marte.api.ApiClientException;
+import com.marte.application.Credenciais;
+import com.marte.application.MensagensPartida;
 import com.marte.input.MapeadorToqueLogin;
 import java.util.concurrent.CompletableFuture;
 
@@ -171,8 +172,8 @@ public class LoginScreen extends ScreenAdapter {
     }
 
     private void enviar() {
-        if (usuario.length() == 0 || senha.length() == 0) {
-            definirMensagem("Preencha usuario e senha.", true);
+        if (!new Credenciais(usuario.toString(), senha.toString()).completa()) {
+            definirMensagem(MensagensPartida.credenciaisIncompletas(), true);
             return;
         }
         ocupado = true;
@@ -200,16 +201,7 @@ public class LoginScreen extends ScreenAdapter {
     private void terminarComErro(Throwable erro) {
         ocupado = false;
         senha.setLength(0);
-        Throwable causa = erro;
-        while (causa.getCause() != null && !(causa instanceof ApiClientException)) {
-            causa = causa.getCause();
-        }
-        String texto;
-        if (causa instanceof ApiClientException a && a.status() == 0) {
-            texto = "Servidor indisponivel. Voce pode jogar como convidado (ESC).";
-        } else {
-            texto = causa.getMessage() != null ? causa.getMessage() : "Falha na operacao.";
-        }
+        String texto = MensagensPartida.erroDeLogin(erro);
         definirMensagem(texto, true);
     }
 
