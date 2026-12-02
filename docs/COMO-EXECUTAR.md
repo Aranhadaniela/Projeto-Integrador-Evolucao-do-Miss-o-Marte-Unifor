@@ -159,6 +159,8 @@ Relatórios HTML: `core/build/reports/tests/test/index.html` e `server/build/rep
 | `SDK location not found` | `export ANDROID_HOME=$HOME/Android/Sdk` ou `sdk.dir` em `local.properties` |
 | App Android fecha ao abrir | veja `adb logcat \| grep -i FATAL`; confirme `minSdk 26` (Android 8+) |
 | Em paisagem o teclado cobre o botão OK (tela de senha) | toque no ✓ do teclado em vez de OK |
+| `Cannot find a Java installation ... languageVersion=17` | desde a Sprint 5 o Gradle baixa o JDK 17 sozinho (plugin `foojay-resolver-convention` nos `settings.gradle`); precisa de internet na primeira execução. Sem internet, instale um JDK 17 |
+| `Unable to establish loopback connection` (Windows, JDK 16+) | o daemon do Gradle não consegue criar o socket local no diretório temporário. No PowerShell: `New-Item -ItemType Directory -Force C:\Users\Public\jdktmp` e `$env:JAVA_TOOL_OPTIONS="-Djdk.net.unixdomain.tmpdir=C:\Users\Public\jdktmp"`, depois rode o `gradlew.bat` de novo |
 | Senha esquecida | não há recuperação (limitação documentada); crie outro usuário ou apague o arquivo `.mv.db` com o servidor parado |
 
 ## 8. Limitações conhecidas
