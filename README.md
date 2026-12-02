@@ -1,5 +1,7 @@
 # Missão Marte — UNIFOR
 
+> **Quer executar?** Veja o guia completo em [`docs/COMO-EXECUTAR.md`](docs/COMO-EXECUTAR.md): servidor, cliente desktop, Android (emulador e celular), demonstração e problemas comuns.
+
 ## Sprint 1 — Arquitetura, Gradle e Testes
 
 O projeto está organizado em três camadas:
@@ -70,4 +72,4 @@ Variáveis opcionais: `MARTE_PORT`, `MARTE_H2_PATH`, `MARTE_DB_URL`, `MARTE_DB_U
 adb install -r android/build/outputs/apk/debug/android-debug.apk
 ```
 
-No Android: toque na tela de login entra como convidado; botões virtuais (W/A/S/D, C, R, Q) à direita. Servidor padrão no emulador: `http://10.0.2.2:8080`. Testado no emulador; não em aparelho físico.
+No Android: login e cadastro por toque (teclado virtual) ou modo convidado; botões virtuais (W/A/S/D, C, R, Q), níveis, ranking e menu. Servidor padrão no emulador: `http://10.0.2.2:8080`. Testado no emulador; não em aparelho físico.
