@@ -12,7 +12,6 @@ import com.marte.domain.Nave;
 import com.marte.domain.Passageiro;
 
 import java.io.IOException;
-import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Random;
 import java.util.Scanner;

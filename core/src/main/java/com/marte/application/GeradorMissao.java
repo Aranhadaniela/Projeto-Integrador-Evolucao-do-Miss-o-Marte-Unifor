@@ -5,7 +5,6 @@ import com.marte.domain.Asteroide;
 import com.marte.domain.Astronauta;
 import com.marte.domain.Dificuldade;
 import com.marte.domain.Engenheiro;
-import com.marte.domain.Passageiro;
 import com.marte.domain.Professor;
 import com.marte.domain.TipoInimigo;
 

@@ -111,10 +111,6 @@ public class Partida {
         return resultado;
     }
 
-    public Missao getMissao() {
-        return missao;
-    }
-
     public int getPontuacao() {
         return pontuacao;
     }
