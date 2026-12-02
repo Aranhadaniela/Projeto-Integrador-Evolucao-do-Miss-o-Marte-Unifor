@@ -13,7 +13,7 @@
 - Fluxo manual real (bootRun + curl): cadastro, duplicado (409), login, 2 partidas, historico, ranking e 401 sem token.
 
 ## O que NAO foi verificado / feito, e por que
-- **Quadro do GitHub Project e issues (T0):** a ferramenta `gh` nao esta instalada neste ambiente e nao ha acesso autenticado ao GitHub. As issues estao redigidas em `ISSUES-SPRINT3.md` para serem criadas manualmente; o quadro **nao** foi atualizado.
+- **Acompanhamento das tarefas:** as issues (T0 a T12) e o quadro ficam no GitHub Project "Projeto-Integrador-Unifor"; o estado de cada tarefa esta la, nao neste repositorio.
 - **T10 (integracao do cliente) implementada na Sprint 3**, sobre a Sprint 2 ja integrada ao `main`: `LoginScreen` (entrar, cadastrar, convidado), envio da partida ao terminar (`PublicadorDePartida`) e ranking local/global na `GameScreen` (tecla G). Verificado: compilacao, 29 testes do cliente, abertura da janela por 20 s sem erro e fluxo HTTP real (cadastro, duplicado 409, login, partida 201, 401 sem token). **Nao verificado:** o fluxo completo pela interface (digitar na tela de login e jogar ate o fim) nao foi exercitado por uma pessoa; precisa de teste manual.
 - Teste de responsividade medido (FPS) durante chamadas lentas nao foi feito. Por projeto, nenhuma chamada espera a rede na thread de render: `HttpMarteApi` usa `sendAsync` e a UI so le o resultado por `Gdx.app.postRunnable` (teste `chamadaNaoBloqueiaAThreadQueChama` na camada de API).
 - As telas libGDX (`LoginScreen`, `GameScreen`) nao tem teste automatizado; a logica de integracao fica em `PublicadorDePartida`, testada sem janela (5 testes).
