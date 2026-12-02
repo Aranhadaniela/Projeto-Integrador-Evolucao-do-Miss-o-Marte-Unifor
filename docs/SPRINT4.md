@@ -116,7 +116,7 @@ Sem mudanca de comportamento (50 -> 64 testes no core, servidor com 34, todos ve
 
 - **Android**: APK de debug gerado e testado **só no emulador** (abre, entra como convidado, desenha os botões e o toque em D moveu a nave uma casa); não foi testado em aparelho físico. Cadastro e login funcionam por toque: a `LoginScreen` tem campos e botões (`MapeadorToqueLogin`, testado) e o texto vem do teclado virtual via `EntradaDeTexto` (Strategy; `EntradaTextoAndroid` no módulo android, com `IME_FLAG_NO_EXTRACT_UI` para o teclado não cobrir o diálogo em paisagem). Verificado no emulador: cadastro de `mobile01` contra o servidor local (confirmado por login via API), jogo com "Jogador: mobile01"; o modo convidado continua disponível. No teclado de tela cheia, a confirmação é pela tecla ✓/Enter. No Android o servidor padrão é `http://10.0.2.2:8080` (host do emulador); `usesCleartextTraffic` está ligado porque o servidor local é HTTP. `minSdk 26`, `compileSdk 35`, AGP 8.5.2.
 - **Toque**: botões W/A/S/D, C, R e Q no canto direito (mais os de nível, ranking e menu à esquerda), mapeados por `MapeadorToque`; o desktop não os desenha nem os usa (continua só com teclado).
-- Quadro Kanban: atualizado por issues; cartões do GitHub Project dependem de permissão de `gh` (escopo `project`).
+- Quadro Kanban: issues e cartões ficam no GitHub Project "Projeto-Integrador-Unifor" (o estado atual de cada tarefa está lá).
 - Servidor não foi publicado em nuvem (fora do escopo).
 
 ## Verificação final
