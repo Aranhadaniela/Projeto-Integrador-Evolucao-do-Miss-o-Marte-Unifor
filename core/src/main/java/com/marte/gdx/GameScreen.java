@@ -2,7 +2,6 @@
 package com.marte.gdx;
 
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.Input;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.audio.AudioDevice;
 import com.badlogic.gdx.graphics.Color;
@@ -27,6 +26,8 @@ import com.marte.domain.Inimigo;
 import com.marte.domain.Nave;
 import com.marte.domain.Passageiro;
 import com.marte.domain.Professor;
+import com.marte.input.AcoesComposta;
+import com.marte.input.FonteDeAcoes;
 import com.marte.input.MapeadorToque;
 import java.util.List;
 import java.util.Random;
@@ -52,6 +53,7 @@ public class GameScreen extends ScreenAdapter {
     private final Texture astTex;
     private final Texture enemyTex;
     private final AudioDevice audioDevice;
+    private final FonteDeAcoes acoes;
 
     private Missao missao;
     private Partida partida;
@@ -84,6 +86,9 @@ public class GameScreen extends ScreenAdapter {
         this.astTex = box(Color.valueOf("4b5563"), Color.valueOf("9ca3af"));
         this.enemyTex = box(Color.valueOf("dc2626"), Color.valueOf("fca5a5"));
         this.audioDevice = initAudioDevice();
+        this.acoes = game.getPlataforma().usaBotoesVirtuais()
+                ? new AcoesComposta(new TecladoAcoes(), new ToqueAcoes(camera, viewport))
+                : new TecladoAcoes();
 
         resetMatch();
     }
@@ -213,40 +218,6 @@ public class GameScreen extends ScreenAdapter {
         return false;
     }
 
-    /** Toque ou clique nos botoes da tela, traduzido por {@link MapeadorToque} (vale no desktop e no Android). */
-    private char comandoPorToque() {
-        if (!Gdx.input.justTouched()) return 0;
-        com.badlogic.gdx.math.Vector3 p =
-                camera.unproject(new com.badlogic.gdx.math.Vector3(Gdx.input.getX(), Gdx.input.getY(), 0),
-                        viewport.getScreenX(), viewport.getScreenY(),
-                        viewport.getScreenWidth(), viewport.getScreenHeight());
-        return MapeadorToque.mapear(p.x, p.y);
-    }
-
-    private static boolean tecla(int... teclas) {
-        for (int t : teclas) {
-            if (Gdx.input.isKeyJustPressed(t)) return true;
-        }
-        return false;
-    }
-
-    /** Teclado mapeado para o mesmo vocabulario de acoes dos botoes. */
-    private static char acaoDeTeclado() {
-        if (tecla(Input.Keys.ESCAPE, Input.Keys.BACK)) return 'm';
-        if (tecla(Input.Keys.G)) return 'g';
-        if (tecla(Input.Keys.NUM_1)) return '1';
-        if (tecla(Input.Keys.NUM_2)) return '2';
-        if (tecla(Input.Keys.NUM_3)) return '3';
-        if (tecla(Input.Keys.R)) return 'r';
-        if (tecla(Input.Keys.W, Input.Keys.UP)) return 'w';
-        if (tecla(Input.Keys.S, Input.Keys.DOWN)) return 's';
-        if (tecla(Input.Keys.A, Input.Keys.LEFT)) return 'a';
-        if (tecla(Input.Keys.D, Input.Keys.RIGHT)) return 'd';
-        if (tecla(Input.Keys.C)) return 'c';
-        if (tecla(Input.Keys.Q)) return 'q';
-        return 0;
-    }
-
     private static char nivelDoBotao(Dificuldade d) {
         return d == Dificuldade.FACIL ? '1' : (d == Dificuldade.MEDIO ? '2' : '3');
     }
@@ -266,8 +237,7 @@ public class GameScreen extends ScreenAdapter {
     }
 
     private void handleInput() {
-        char acao = acaoDeTeclado();
-        if (acao == 0) acao = comandoPorToque();
+        char acao = acoes.proximaAcao();
 
         switch (acao) {
             case 'm':
@@ -512,7 +482,7 @@ public class GameScreen extends ScreenAdapter {
             font.draw(batch, statusEnvio, 20f, 54f);
         }
 
-        desenharBotoes();
+        if (game.getPlataforma().usaBotoesVirtuais()) desenharBotoes();
         if (mostrarRanking) desenharRanking();
 
         batch.end();

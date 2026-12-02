@@ -67,7 +67,7 @@ public class LoginScreen extends ScreenAdapter {
 
     private void tratarToque() {
         // Em celular nao ha teclado fisico: um toque entra como convidado.
-        if (Gdx.app.getType() == com.badlogic.gdx.Application.ApplicationType.Android
+        if (game.getPlataforma().loginPorToque()
                 && Gdx.input.justTouched() && !ocupado) {
             game.iniciarJogo();
         }

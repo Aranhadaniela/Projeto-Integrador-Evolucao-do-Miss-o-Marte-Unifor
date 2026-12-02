@@ -1,6 +1,5 @@
 package com.marte.gdx;
 
-import com.badlogic.gdx.Application;
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
@@ -12,6 +11,7 @@ import com.marte.api.Session;
 import com.marte.application.PublicadorDePartida;
 import com.marte.application.Ranking;
 import com.marte.domain.Dificuldade;
+import com.marte.plataforma.Plataforma;
 import java.io.IOException;
 import java.nio.file.Path;
 
@@ -21,19 +21,21 @@ import java.nio.file.Path;
  */
 public class MissaoMarteGame extends Game {
 
+    private final Plataforma plataforma;
     private Session session;
     private MarteApi api;
     private Ranking ranking;
     private PublicadorDePartida publicador;
 
+    public MissaoMarteGame(Plataforma plataforma) {
+        this.plataforma = plataforma;
+    }
+
     @Override
     public void create() {
-        // No Android o diretorio de trabalho nao e gravavel: usa o armazenamento local do app, e o
-        // padrao aponta para o computador host do emulador (10.0.2.2).
-        boolean android = Gdx.app.getType() == Application.ApplicationType.Android;
-        Path base = android ? Path.of(Gdx.files.getLocalStoragePath()) : Path.of(".");
+        Path base = plataforma.diretorioBase();
         String url = ConfigServidor.resolverUrl(System.getenv(), base.resolve("marte-client.properties"),
-                android ? "http://10.0.2.2:8080" : ConfigServidor.URL_PADRAO);
+                plataforma.urlPadraoServidor());
 
         this.session = new Session();
         this.api = new HttpMarteApi(url, session);
@@ -72,6 +74,7 @@ public class MissaoMarteGame extends Game {
         if (atual != null) atual.dispose();
     }
 
+    public Plataforma getPlataforma() { return plataforma; }
     public MarteApi getApi() { return api; }
     public Session getSession() { return session; }
     public Ranking getRanking() { return ranking; }
