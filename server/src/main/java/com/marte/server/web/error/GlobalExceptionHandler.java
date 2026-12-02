@@ -1,5 +1,7 @@
 package com.marte.server.web.error;
 
+import com.marte.server.exception.ApiException;
+
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
@@ -32,7 +34,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ApiError> api(ApiException e, HttpServletRequest r) {
-        return build(e.status(), e.getMessage(), r);
+        return build(HttpStatus.valueOf(e.status()), e.getMessage(), r);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

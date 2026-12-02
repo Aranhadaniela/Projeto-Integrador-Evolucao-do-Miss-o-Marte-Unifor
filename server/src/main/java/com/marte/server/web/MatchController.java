@@ -2,8 +2,8 @@ package com.marte.server.web;
 
 import com.marte.server.security.AuthenticatedUser;
 import com.marte.server.service.MatchService;
-import com.marte.server.web.dto.MatchRequest;
-import com.marte.server.web.dto.MatchResponse;
+import com.marte.server.dto.MatchRequest;
+import com.marte.server.dto.MatchResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;

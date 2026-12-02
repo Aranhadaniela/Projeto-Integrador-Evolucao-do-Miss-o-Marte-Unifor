@@ -2,7 +2,7 @@ package com.marte.server.web;
 
 import com.marte.server.security.AuthenticatedUser;
 import com.marte.server.security.TokenService;
-import com.marte.server.web.error.UnauthorizedException;
+import com.marte.server.exception.UnauthorizedException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Component;

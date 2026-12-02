@@ -1,8 +1,8 @@
 package com.marte.server.service;
 
 import com.marte.server.security.AuthenticatedUser;
-import com.marte.server.web.dto.MatchRequest;
-import com.marte.server.web.dto.MatchResponse;
+import com.marte.server.dto.MatchRequest;
+import com.marte.server.dto.MatchResponse;
 
 import java.util.List;
 
