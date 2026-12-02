@@ -1,2 +1,10 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
 rootProject.name = 'missao-marte-unifor'
-include 'core', 'lwjgl3'
+include 'core', 'lwjgl3', 'android'

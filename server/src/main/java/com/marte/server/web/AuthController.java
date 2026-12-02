@@ -1,9 +1,9 @@
 package com.marte.server.web;
 
 import com.marte.server.service.AuthService;
-import com.marte.server.web.dto.AuthResponse;
-import com.marte.server.web.dto.LoginRequest;
-import com.marte.server.web.dto.RegisterRequest;
+import com.marte.server.dto.AuthResponse;
+import com.marte.server.dto.LoginRequest;
+import com.marte.server.dto.RegisterRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;

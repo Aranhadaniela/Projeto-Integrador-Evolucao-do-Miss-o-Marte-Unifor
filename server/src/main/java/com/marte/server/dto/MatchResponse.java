@@ -1,4 +1,4 @@
-package com.marte.server.web.dto;
+package com.marte.server.dto;
 
 import java.time.Instant;
 

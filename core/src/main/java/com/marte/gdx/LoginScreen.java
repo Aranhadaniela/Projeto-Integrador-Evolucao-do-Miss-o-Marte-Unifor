@@ -7,11 +7,16 @@ import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.Pixmap;
+import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
-import com.marte.api.ApiClientException;
+import com.marte.application.Credenciais;
+import com.marte.application.MensagensPartida;
+import com.marte.input.MapeadorToqueLogin;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -29,6 +34,7 @@ public class LoginScreen extends ScreenAdapter {
     private final SpriteBatch batch = new SpriteBatch();
     private final BitmapFont font = new BitmapFont();
 
+    private final Texture caixa = criarCaixa();
     private final StringBuilder usuario = new StringBuilder();
     private final StringBuilder senha = new StringBuilder();
     private static final int FOCO_USUARIO = 0;
@@ -63,6 +69,54 @@ public class LoginScreen extends ScreenAdapter {
     @Override
     public void hide() {
         Gdx.input.setInputProcessor(null);
+    }
+
+    private static Texture criarCaixa() {
+        Pixmap pm = new Pixmap(4, 4, Pixmap.Format.RGBA8888);
+        pm.setColor(Color.WHITE);
+        pm.fill();
+        Texture t = new Texture(pm);
+        pm.dispose();
+        return t;
+    }
+
+    /** Toque (celular) ou clique (desktop) nos campos e botoes, traduzido por {@link MapeadorToqueLogin}. */
+    private void tratarToque() {
+        if (ocupado || !Gdx.input.justTouched()) return;
+        Vector3 p = camera.unproject(new Vector3(Gdx.input.getX(), Gdx.input.getY(), 0),
+                viewport.getScreenX(), viewport.getScreenY(),
+                viewport.getScreenWidth(), viewport.getScreenHeight());
+        switch (MapeadorToqueLogin.mapear(p.x, p.y)) {
+            case USUARIO:
+                foco = FOCO_USUARIO;
+                pedirTexto("Usuario", usuario, false, MAX_USUARIO);
+                break;
+            case SENHA:
+                foco = FOCO_SENHA;
+                pedirTexto("Senha", senha, true, MAX_SENHA);
+                break;
+            case CONFIRMAR:
+                enviar();
+                break;
+            case ALTERNAR_MODO:
+                alternarModo();
+                break;
+            case CONVIDADO:
+                game.iniciarJogo();
+                break;
+            default:
+                break;
+        }
+    }
+
+    private void pedirTexto(String titulo, StringBuilder campo, boolean senhaOculta, int max) {
+        if (!game.getPlataforma().usaTecladoVirtual()) return; // no desktop digita-se pelo teclado fisico
+        game.getPlataforma().entradaDeTexto().pedir(titulo, senhaOculta ? "" : campo.toString(), senhaOculta, texto -> {
+            campo.setLength(0);
+            for (char c : texto.toCharArray()) {
+                if (c >= 32 && c < 127 && campo.length() < max) campo.append(c);
+            }
+        });
     }
 
     private boolean aoPressionar(int keycode) {
@@ -118,8 +172,8 @@ public class LoginScreen extends ScreenAdapter {
     }
 
     private void enviar() {
-        if (usuario.length() == 0 || senha.length() == 0) {
-            definirMensagem("Preencha usuario e senha.", true);
+        if (!new Credenciais(usuario.toString(), senha.toString()).completa()) {
+            definirMensagem(MensagensPartida.credenciaisIncompletas(), true);
             return;
         }
         ocupado = true;
@@ -147,16 +201,7 @@ public class LoginScreen extends ScreenAdapter {
     private void terminarComErro(Throwable erro) {
         ocupado = false;
         senha.setLength(0);
-        Throwable causa = erro;
-        while (causa.getCause() != null && !(causa instanceof ApiClientException)) {
-            causa = causa.getCause();
-        }
-        String texto;
-        if (causa instanceof ApiClientException a && a.status() == 0) {
-            texto = "Servidor indisponivel. Voce pode jogar como convidado (ESC).";
-        } else {
-            texto = causa.getMessage() != null ? causa.getMessage() : "Falha na operacao.";
-        }
+        String texto = MensagensPartida.erroDeLogin(erro);
         definirMensagem(texto, true);
     }
 
@@ -167,6 +212,7 @@ public class LoginScreen extends ScreenAdapter {
 
     @Override
     public void render(float delta) {
+        tratarToque();
         Gdx.gl.glClearColor(0.05f, 0.07f, 0.13f, 1f);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
 
@@ -177,23 +223,32 @@ public class LoginScreen extends ScreenAdapter {
         font.setColor(Color.GOLD);
         font.draw(batch, "MISSAO MARTE - " + (modoRegistro ? "CADASTRO" : "ENTRAR"), 280f, 520f);
 
-        font.setColor(foco == FOCO_USUARIO ? Color.WHITE : Color.LIGHT_GRAY);
-        font.draw(batch, "Usuario: " + usuario + (foco == FOCO_USUARIO && !ocupado ? "_" : ""), 280f, 440f);
+        for (MapeadorToqueLogin.Area a : MapeadorToqueLogin.areas()) {
+            boolean campo = a.alvo() == MapeadorToqueLogin.Alvo.USUARIO || a.alvo() == MapeadorToqueLogin.Alvo.SENHA;
+            boolean focado = (a.alvo() == MapeadorToqueLogin.Alvo.USUARIO && foco == FOCO_USUARIO)
+                    || (a.alvo() == MapeadorToqueLogin.Alvo.SENHA && foco == FOCO_SENHA);
+            batch.setColor(focado ? 0.35f : 0.20f, focado ? 0.45f : 0.25f, focado ? 0.75f : 0.40f, campo ? 0.55f : 0.80f);
+            batch.draw(caixa, a.x(), a.y(), a.largura(), a.altura());
+        }
+        batch.setColor(Color.WHITE);
 
-        font.setColor(foco == FOCO_SENHA ? Color.WHITE : Color.LIGHT_GRAY);
+        font.setColor(Color.WHITE);
+        font.draw(batch, "Usuario: " + usuario + (foco == FOCO_USUARIO && !ocupado ? "_" : ""), 292f, 440f);
         font.draw(batch, "Senha:   " + "*".repeat(senha.length()) + (foco == FOCO_SENHA && !ocupado ? "_" : ""),
-                280f, 390f);
-
-        font.setColor(foco == FOCO_MODO ? Color.GOLD : Color.LIGHT_GRAY);
-        font.draw(batch, (foco == FOCO_MODO ? "> " : "  ") + "[ "
-                + (modoRegistro ? "CADASTRAR" : "ENTRAR") + " ]  (ENTER ou espaco troca)", 280f, 350f);
+                292f, 380f);
+        font.setColor(Color.GOLD);
+        font.draw(batch, modoRegistro ? "CADASTRAR" : "ENTRAR", 330f, 311f);
+        font.draw(batch, modoRegistro ? "Ja tenho conta" : "Criar conta", 520f, 311f);
+        font.setColor(Color.WHITE);
+        font.draw(batch, "Jogar como convidado", 380f, 241f);
 
         font.setColor(mensagemDeErro ? Color.SCARLET : Color.CYAN);
-        font.draw(batch, mensagem, 280f, 300f);
+        font.draw(batch, mensagem, 280f, 180f);
 
         font.setColor(Color.LIGHT_GRAY);
-        font.draw(batch, "TAB: proximo campo | ENTER: confirmar | no item [ENTRAR]: ENTER troca para CADASTRAR", 180f, 120f);
-        font.draw(batch, "ESC: jogar como convidado (ranking local)", 180f, 90f);
+        font.draw(batch, game.getPlataforma().usaTecladoVirtual()
+                ? "Toque em um campo para digitar. Convidado usa o ranking local."
+                : "Clique nos campos/botoes ou use TAB, ENTER (confirmar) e ESC (convidado).", 180f, 100f);
 
         batch.end();
     }
@@ -207,5 +262,6 @@ public class LoginScreen extends ScreenAdapter {
     public void dispose() {
         batch.dispose();
         font.dispose();
+        caixa.dispose();
     }
 }

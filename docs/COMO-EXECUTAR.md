@@ -1,0 +1,168 @@
+# Como executar: servidor, desktop e Android
+
+Guia único para compilar, testar e demonstrar o projeto. Comandos para Linux/macOS; no Windows use `gradlew.bat` no lugar de `./gradlew`.
+
+## 1. Requisitos
+
+| Item | Versão | Para quê |
+|---|---|---|
+| JDK | 17 | tudo (servidor, desktop, Android) |
+| Android SDK (platform 35, build-tools) | `compileSdk 35`, `minSdk 26` | só o módulo Android |
+| Android Studio (opcional) | recente | emulador e instalação no aparelho |
+
+Não é preciso instalar Gradle: use o wrapper (`./gradlew`). O banco é H2 embutido; não há nada para instalar.
+
+## 2. Servidor (`server/`)
+
+```bash
+cd server
+export MARTE_TOKEN_SECRET="$(openssl rand -base64 48)"   # obrigatória; gere a sua, mín. 32 caracteres
+./gradlew bootRun
+```
+
+Verificação: `curl http://localhost:8080/actuator/health` deve responder `{"status":"UP"}`.
+
+Sem `MARTE_TOKEN_SECRET` o servidor se recusa a subir (de propósito: o segredo nunca fica no código).
+
+### Variáveis de ambiente
+
+| Variável | Obrigatória | Padrão | Uso |
+|---|---|---|---|
+| `MARTE_TOKEN_SECRET` | **sim** | — | chave de assinatura do token |
+| `MARTE_PORT` | não | `8080` | porta HTTP |
+| `MARTE_H2_PATH` | não | `./data/marte` | caminho do arquivo H2 (sem extensão) |
+| `MARTE_DB_URL` | não | `jdbc:h2:file:${MARTE_H2_PATH}` | URL JDBC completa (sobrepõe a anterior) |
+| `MARTE_DB_USER` / `MARTE_DB_PASSWORD` | não | `sa` / vazio | credenciais do banco |
+| `MARTE_TOKEN_TTL_MINUTES` | não | `60` | validade do token |
+
+### Jar executável e persistência
+
+```bash
+cd server && ./gradlew bootJar
+MARTE_TOKEN_SECRET=... MARTE_PORT=8080 MARTE_H2_PATH=/var/lib/marte/marte java -jar build/libs/marte-server-0.1.0.jar   # o *-plain.jar não é executável
+```
+
+Os dados (usuários e partidas) ficam em `<MARTE_H2_PATH>.mv.db`. Backup: pare o servidor e copie o arquivo. Mais detalhes em [`SPRINT4.md`](SPRINT4.md); endpoints em [`API.md`](API.md).
+
+### Testando a API sem o jogo
+
+```bash
+curl -s -X POST localhost:8080/api/auth/register -H 'Content-Type: application/json' \
+     -d '{"username":"ana_01","password":"senha-forte-1"}'          # devolve {"token": "..."}
+curl -s localhost:8080/api/ranking -H "Authorization: Bearer <token>"
+```
+
+Regras de entrada: usuário 3–20 caracteres (letras, números, `_`); senha 8–72 caracteres.
+
+## 3. Cliente desktop
+
+```bash
+./gradlew :lwjgl3:run          # abre a janela do jogo (o servidor é opcional)
+./gradlew test build           # testes e build de core e lwjgl3
+```
+
+Endereço do servidor (sem recompilar), em ordem de prioridade:
+
+1. variável de ambiente `MARTE_SERVER_URL` (ex.: `MARTE_SERVER_URL=http://192.168.0.10:8080 ./gradlew :lwjgl3:run`);
+2. arquivo `marte-client.properties` na pasta onde o jogo roda (copie de `marte-client.properties.example`; não é versionado);
+3. padrão `http://localhost:8080`.
+
+### Controles
+
+| Ação | Teclado | Toque / clique |
+|---|---|---|
+| Mover | `W A S D` ou setas | botões W/A/S/D à direita |
+| Embarcar | `C` | botão C |
+| Reiniciar | `R` | botão R |
+| Encerrar partida | `Q` | botão Q |
+| Nível Fácil/Médio/Difícil | `1` `2` `3` | botões à esquerda |
+| Ranking global | `G` | botão "G Ranking" |
+| Voltar ao menu/login | `ESC` | botão MENU (Android: tecla Voltar) |
+
+Na tela de login: clique/toque nos campos para digitar (no desktop, digite pelo teclado; `TAB` troca de campo, `ENTER` confirma, `ESC` entra como convidado).
+
+## 4. Android
+
+O módulo `android` reutiliza o `core` e não altera o desktop.
+
+### Gerar o APK de debug
+
+```bash
+export ANDROID_HOME=$HOME/Android/Sdk          # no zsh/bash; ou sdk.dir=... em local.properties (não versionado)
+./gradlew :android:assembleDebug
+# resultado: android/build/outputs/apk/debug/android-debug.apk
+```
+
+### Pelo Android Studio
+
+1. **Open** e escolha a pasta raiz do projeto (a que contém `settings.gradle`), não a subpasta `android`.
+2. Aguarde o *Gradle sync*. Se pedir o SDK, aponte para `~/Android/Sdk`.
+3. Na barra superior escolha a configuração **android** e um dispositivo (emulador via *Device Manager* ou celular) e clique em **Run ▶**.
+
+### Pela linha de comando
+
+```bash
+$ANDROID_HOME/emulator/emulator -list-avds
+$ANDROID_HOME/emulator/emulator -avd <nome_do_avd> &
+adb install -r android/build/outputs/apk/debug/android-debug.apk
+adb shell am start -n com.marte.android/.AndroidLauncher
+```
+
+### Apontando o app para o servidor
+
+| Onde roda o app | Endereço do servidor |
+|---|---|
+| Emulador | nada a fazer: padrão `http://10.0.2.2:8080` (o `10.0.2.2` é o computador host) |
+| Celular físico | IP do computador na mesma rede Wi-Fi, ex.: `http://192.168.0.10:8080` |
+
+No Android não há variáveis de ambiente: o endereço vem do arquivo `marte-client.properties` no armazenamento do app. Num app de debug, crie-o por `adb`:
+
+```bash
+adb shell "run-as com.marte.android sh -c 'mkdir -p files && echo server.url=http://192.168.0.10:8080 > files/marte-client.properties'"
+adb shell am force-stop com.marte.android    # reinicie o app para reler o arquivo
+```
+
+Para celular físico: ative *Depuração USB*, confirme com `adb devices`, deixe o servidor rodando no computador, libere a porta no firewall (`sudo ufw allow 8080/tcp`) e use o IP da rede (`ip addr` / `ipconfig`). O tráfego é HTTP puro (`usesCleartextTraffic` ligado) porque o servidor local não tem HTTPS; para uma publicação real, use HTTPS.
+
+### Usando no celular
+
+Tela de login: toque em **Criar conta** → toque nos campos Usuario e Senha (abre o teclado do aparelho; confirme com ✓/Enter ou OK) → **CADASTRAR**. Depois, **ENTRAR**. **Jogar como convidado** não precisa de servidor e grava só no ranking local.
+
+## 5. Roteiro de demonstração (5 minutos)
+
+1. `cd server && ./gradlew bootRun` (com `MARTE_TOKEN_SECRET`); mostrar `/actuator/health`.
+2. `./gradlew :lwjgl3:run`: criar conta, jogar uma partida no nível Difícil (inimigos roxo e rosa), terminar e apertar `G` para ver o ranking global.
+3. Abrir o app no emulador/celular: entrar com a mesma conta por toque, jogar com os botões e conferir o ranking.
+4. Derrubar o servidor e mostrar que o jogo segue: aviso de servidor indisponível e modo convidado/ranking local.
+5. `./gradlew test build` (raiz) e `cd server && ./gradlew test`: testes verdes.
+
+## 6. Testes
+
+| Onde | Comando |
+|---|---|
+| Cliente (`core`, `lwjgl3`) | `./gradlew test` |
+| Servidor | `cd server && ./gradlew test` |
+| Android (build + lint) | `./gradlew :android:assembleDebug` |
+| Tudo | `./gradlew clean test build :android:assembleDebug && (cd server && ./gradlew clean test build)` |
+
+Relatórios HTML: `core/build/reports/tests/test/index.html` e `server/build/reports/tests/test/index.html`.
+
+## 7. Problemas comuns
+
+| Sintoma | Causa e solução |
+|---|---|
+| `MARTE_TOKEN_SECRET ausente ou curto demais` | defina `MARTE_TOKEN_SECRET` com 32+ caracteres |
+| Erro do Hibernate/H2 ao subir (banco travado) | outro servidor usa o mesmo arquivo `./data/marte.mv.db`; pare-o ou use outro `MARTE_H2_PATH` |
+| `Port 8080 was already in use` | outro processo usa a porta; use `MARTE_PORT=18080` e aponte o cliente (`MARTE_SERVER_URL`) |
+| `/actuator/health` dá 404 | há um servidor antigo (de antes da Sprint 4) na porta; encerre-o (`ss -ltnp \| grep 8080`) e suba o atual |
+| "Servidor indisponivel" no app | URL errada, servidor desligado ou firewall; no emulador é `10.0.2.2`, não `localhost` |
+| `SDK location not found` | `export ANDROID_HOME=$HOME/Android/Sdk` ou `sdk.dir` em `local.properties` |
+| App Android fecha ao abrir | veja `adb logcat \| grep -i FATAL`; confirme `minSdk 26` (Android 8+) |
+| Em paisagem o teclado cobre o botão OK (tela de senha) | toque no ✓ do teclado em vez de OK |
+| Senha esquecida | não há recuperação (limitação documentada); crie outro usuário ou apague o arquivo `.mv.db` com o servidor parado |
+
+## 8. Limitações conhecidas
+
+- O servidor **não executa a lógica do jogo**: a pontuação enviada pelo cliente não é verificada (ver [`LIMITACOES-SPRINT3.md`](LIMITACOES-SPRINT3.md)).
+- Android testado só no **emulador**; não em aparelho físico.
+- Servidor não publicado em nuvem; configuração para publicação documentada acima e em [`SPRINT4.md`](SPRINT4.md).

@@ -12,7 +12,7 @@ import com.marte.domain.Nave;
 import com.marte.domain.Passageiro;
 
 import java.io.IOException;
-import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Random;
 import java.util.Scanner;
 
@@ -26,7 +26,7 @@ public class Main {
 
     public static void main(String[] args) {
         try {
-            Ranking ranking = new Ranking(Path.of("ranking.json"));
+            Ranking ranking = new Ranking(Paths.get("ranking.json"));
             exibirMenu(ranking);
         } catch (IOException e) {
             System.out.println("Erro ao acessar o ranking: " + e.getMessage());

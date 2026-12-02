@@ -1,7 +1,7 @@
 package com.marte.server.web;
 
 import com.marte.server.service.RankingService;
-import com.marte.server.web.dto.RankingEntryResponse;
+import com.marte.server.dto.RankingEntryResponse;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import org.springframework.validation.annotation.Validated;

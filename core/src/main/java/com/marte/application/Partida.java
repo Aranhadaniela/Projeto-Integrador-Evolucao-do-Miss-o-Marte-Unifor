@@ -5,6 +5,7 @@ import com.marte.domain.Nave;
 import com.marte.domain.Passageiro;
 
 import java.util.Random;
+import java.util.function.LongSupplier;
 
 public class Partida {
 
@@ -23,6 +24,7 @@ public class Partida {
     private final int maxX;
     private final int minY;
     private final int maxY;
+    private final LongSupplier relogioNanos;
     private final long inicio;
 
     private int pontuacao;
@@ -37,6 +39,18 @@ public class Partida {
             int maxX,
             int minY,
             int maxY) {
+        this(missao, pontuacaoInicial, minX, maxX, minY, maxY, System::nanoTime);
+    }
+
+    /** O relogio e injetado para a duracao ser testavel de forma deterministica. */
+    public Partida(
+            Missao missao,
+            int pontuacaoInicial,
+            int minX,
+            int maxX,
+            int minY,
+            int maxY,
+            LongSupplier relogioNanos) {
 
         this.missao = missao;
         this.pontuacao = pontuacaoInicial;
@@ -44,7 +58,8 @@ public class Partida {
         this.maxX = maxX;
         this.minY = minY;
         this.maxY = maxY;
-        this.inicio = System.nanoTime();
+        this.relogioNanos = relogioNanos;
+        this.inicio = relogioNanos.getAsLong();
     }
 
     public ResultadoComando executarComando(char comando, Random random) {
@@ -111,10 +126,6 @@ public class Partida {
         return resultado;
     }
 
-    public Missao getMissao() {
-        return missao;
-    }
-
     public int getPontuacao() {
         return pontuacao;
     }
@@ -136,6 +147,6 @@ public class Partida {
     }
 
     public long getDuracaoSegundos() {
-        return (System.nanoTime() - inicio) / 1_000_000_000;
+        return (relogioNanos.getAsLong() - inicio) / 1_000_000_000;
     }
 }

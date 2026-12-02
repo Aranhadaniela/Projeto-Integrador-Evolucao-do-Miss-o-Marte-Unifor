@@ -1,5 +1,7 @@
 # Missão Marte — UNIFOR
 
+> **Quer executar?** Veja o guia completo em [`docs/COMO-EXECUTAR.md`](docs/COMO-EXECUTAR.md): servidor, cliente desktop, Android (emulador e celular), demonstração e problemas comuns.
+
 ## Sprint 1 — Arquitetura, Gradle e Testes
 
 O projeto está organizado em três camadas:
@@ -41,3 +43,33 @@ Linux/macOS:
 - Cliente: camada de API em `com.marte.api` (`MarteApi`, `HttpMarteApi`, `Session`) e telas libGDX de login/registro (`LoginScreen`), jogo com envio da partida ao final e ranking local/global (tecla `G`).
 - **Modo convidado** (`ESC` na tela de login): joga sem servidor e grava no ranking local (`ranking.json`), como na versão-base. Logado, a partida vai também ao ranking global; se o servidor cair, o resultado local é mantido.
 - Para demonstrar: suba o servidor (veja `docs/API.md`) e rode `./gradlew :lwjgl3:run`. O cliente usa `http://localhost:8080` ou a variável `MARTE_SERVER_URL`.
+
+## Sprint 4 — Estabilização (versão candidata à apresentação)
+
+Detalhes, decisões e limitações em [`docs/SPRINT4.md`](docs/SPRINT4.md).
+
+**Desktop**: `./gradlew test` e `./gradlew :lwjgl3:run`.
+
+**Endereço do servidor** (sem recompilar): variável `MARTE_SERVER_URL` ou arquivo `marte-client.properties` (copie de `marte-client.properties.example`; não é versionado). Padrão: `http://localhost:8080`.
+
+**Servidor** (`server/`):
+
+```bash
+cd server
+export MARTE_TOKEN_SECRET="$(openssl rand -base64 48)"
+./gradlew test
+./gradlew bootRun
+curl http://localhost:8080/actuator/health
+```
+
+Variáveis opcionais: `MARTE_PORT`, `MARTE_H2_PATH`, `MARTE_DB_URL`, `MARTE_DB_USER`, `MARTE_DB_PASSWORD`. Persistência e backup do H2: veja `docs/SPRINT4.md`.
+
+**Android** (requer Android SDK; no zsh defina `export ANDROID_HOME=$HOME/Android/Sdk`):
+
+```bash
+./gradlew :android:assembleDebug
+# APK: android/build/outputs/apk/debug/android-debug.apk
+adb install -r android/build/outputs/apk/debug/android-debug.apk
+```
+
+No Android: login e cadastro por toque (teclado virtual) ou modo convidado; botões virtuais (W/A/S/D, C, R, Q), níveis, ranking e menu. Servidor padrão no emulador: `http://10.0.2.2:8080`. Testado no emulador; não em aparelho físico.

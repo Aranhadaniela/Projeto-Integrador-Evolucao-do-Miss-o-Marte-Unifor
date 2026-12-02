@@ -1,14 +1,17 @@
 package com.marte.gdx;
 
 import com.badlogic.gdx.Game;
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.utils.GdxRuntimeException;
+import com.marte.api.ConfigServidor;
 import com.marte.api.HttpMarteApi;
 import com.marte.api.MarteApi;
 import com.marte.api.Session;
 import com.marte.application.PublicadorDePartida;
 import com.marte.application.Ranking;
 import com.marte.domain.Dificuldade;
+import com.marte.plataforma.Plataforma;
 import java.io.IOException;
 import java.nio.file.Path;
 
@@ -18,22 +21,26 @@ import java.nio.file.Path;
  */
 public class MissaoMarteGame extends Game {
 
-    static final String URL_PADRAO = "http://localhost:8080";
-
+    private final Plataforma plataforma;
     private Session session;
     private MarteApi api;
     private Ranking ranking;
     private PublicadorDePartida publicador;
 
+    public MissaoMarteGame(Plataforma plataforma) {
+        this.plataforma = plataforma;
+    }
+
     @Override
     public void create() {
-        String url = System.getenv("MARTE_SERVER_URL");
-        if (url == null || url.isBlank()) url = URL_PADRAO;
+        Path base = plataforma.diretorioBase();
+        String url = ConfigServidor.resolverUrl(System.getenv(), base.resolve("marte-client.properties"),
+                plataforma.urlPadraoServidor());
 
         this.session = new Session();
         this.api = new HttpMarteApi(url, session);
         try {
-            this.ranking = new Ranking(Path.of("ranking.json"));
+            this.ranking = new Ranking(base.resolve("ranking.json"));
         } catch (IOException e) {
             throw new GdxRuntimeException("Erro ao acessar o ranking local: " + e.getMessage(), e);
         }
@@ -56,7 +63,8 @@ public class MissaoMarteGame extends Game {
     private void trocarTela(Screen nova) {
         Screen antiga = getScreen();
         setScreen(nova);
-        if (antiga != null) antiga.dispose();
+        // Libera a tela anterior fora do callback de entrada, no proximo ciclo do render.
+        if (antiga != null) Gdx.app.postRunnable(antiga::dispose);
     }
 
     @Override
@@ -66,6 +74,7 @@ public class MissaoMarteGame extends Game {
         if (atual != null) atual.dispose();
     }
 
+    public Plataforma getPlataforma() { return plataforma; }
     public MarteApi getApi() { return api; }
     public Session getSession() { return session; }
     public Ranking getRanking() { return ranking; }

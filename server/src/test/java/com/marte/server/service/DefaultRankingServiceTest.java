@@ -3,7 +3,7 @@ package com.marte.server.service;
 import com.marte.server.ranking.BestScorePerPlayerRanking;
 import com.marte.server.repository.MatchRepository;
 import com.marte.server.repository.RankingRow;
-import com.marte.server.web.dto.RankingEntryResponse;
+import com.marte.server.dto.RankingEntryResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.Pageable;
 

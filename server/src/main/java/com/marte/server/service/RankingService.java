@@ -1,6 +1,6 @@
 package com.marte.server.service;
 
-import com.marte.server.web.dto.RankingEntryResponse;
+import com.marte.server.dto.RankingEntryResponse;
 
 import java.util.List;
 

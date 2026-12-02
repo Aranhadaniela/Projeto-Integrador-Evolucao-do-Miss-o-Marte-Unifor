@@ -10,6 +10,6 @@ public class DesktopLauncher {
         config.setTitle("Missao Marte UNIFOR - libGDX");
         config.setWindowedMode(960, 640);
         config.useVsync(true);
-        new Lwjgl3Application(new MissaoMarteGame(), config);
+        new Lwjgl3Application(new MissaoMarteGame(new PlataformaDesktop()), config);
     }
 }

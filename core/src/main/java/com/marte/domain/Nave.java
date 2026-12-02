@@ -27,11 +27,6 @@ public class Nave {
     public int getVidas() { return vidas; }
     public List<Passageiro> getPassageiros() { return Collections.unmodifiableList(passageiros); }
 
-    public void moveUp() { y--; }
-    public void moveDown() { y++; }
-    public void moveLeft() { x--; }
-    public void moveRight() { x++; }
-
     public void moverComLimites(char direcao, int minX, int maxX, int minY, int maxY) {
         switch (direcao) {
             case 'w': if (y > minY) y--; break;

@@ -1,7 +1,7 @@
 package com.marte.server.mapper;
 
 import com.marte.server.domain.Match;
-import com.marte.server.web.dto.MatchResponse;
+import com.marte.server.dto.MatchResponse;
 import org.springframework.stereotype.Component;
 
 @Component

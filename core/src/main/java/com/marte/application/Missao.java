@@ -76,7 +76,7 @@ public class Missao {
             int maxY) {
 
         for (Inimigo inimigo : inimigos) {
-            inimigo.mover(random, minX, maxX, minY, maxY);
+            inimigo.mover(nave, random, minX, maxX, minY, maxY);
         }
     }
 
@@ -123,5 +123,14 @@ public class Missao {
         return todosEmbarcados()
                 && nave.getX() == 0
                 && nave.getY() == 0;
+    }
+
+    /** Verdadeiro se a nave ou qualquer elemento da missao ocupa a celula (x, y). */
+    public boolean posicaoOcupada(int x, int y) {
+        if (nave.getX() == x && nave.getY() == y) return true;
+        for (Passageiro p : passageiros) if (p.getX() == x && p.getY() == y) return true;
+        for (Asteroide a : asteroides) if (a.getX() == x && a.getY() == y) return true;
+        for (Inimigo i : inimigos) if (i.getX() == x && i.getY() == y) return true;
+        return false;
     }
 }

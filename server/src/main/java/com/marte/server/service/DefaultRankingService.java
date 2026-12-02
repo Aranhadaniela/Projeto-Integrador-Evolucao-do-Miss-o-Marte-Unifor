@@ -1,7 +1,7 @@
 package com.marte.server.service;
 
 import com.marte.server.ranking.RankingStrategy;
-import com.marte.server.web.dto.RankingEntryResponse;
+import com.marte.server.dto.RankingEntryResponse;
 import org.springframework.stereotype.Service;
 
 import java.util.List;

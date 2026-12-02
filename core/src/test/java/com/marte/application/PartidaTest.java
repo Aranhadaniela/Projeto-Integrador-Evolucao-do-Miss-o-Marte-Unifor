@@ -107,4 +107,14 @@ class PartidaTest {
         assertEquals(30, partida.getPontuacao());
         assertEquals(0, partida.getMovimentos());
     }
+
+    @Test
+    void duracaoUsaORelogioInjetado() {
+        long[] agora = {0L};
+        Partida partida = new Partida(new Missao(new com.marte.domain.Nave("A-1", 5)), 30, -5, 5, -5, 5, () -> agora[0]);
+
+        agora[0] = 7_000_000_000L;
+
+        assertEquals(7, partida.getDuracaoSegundos());
+    }
 }

@@ -2,7 +2,7 @@ package com.marte.server.ranking;
 
 import com.marte.server.repository.MatchRepository;
 import com.marte.server.repository.RankingRow;
-import com.marte.server.web.dto.RankingEntryResponse;
+import com.marte.server.dto.RankingEntryResponse;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;

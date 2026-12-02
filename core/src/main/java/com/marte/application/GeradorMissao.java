@@ -5,10 +5,8 @@ import com.marte.domain.Asteroide;
 import com.marte.domain.Astronauta;
 import com.marte.domain.Dificuldade;
 import com.marte.domain.Engenheiro;
-import com.marte.domain.Inimigo;
-import com.marte.domain.Nave;
-import com.marte.domain.Passageiro;
 import com.marte.domain.Professor;
+import com.marte.domain.TipoInimigo;
 
 import java.util.Random;
 
@@ -21,23 +19,15 @@ public class GeradorMissao {
     }
 
     public int quantidadePassageiros(Dificuldade dificuldade) {
-        return dificuldade == Dificuldade.FACIL ? 4 : 5;
+        return dificuldade.passageiros();
     }
 
     public int quantidadePerigos(Dificuldade dificuldade) {
-        if (dificuldade == Dificuldade.FACIL) {
-            return 1;
-        }
-
-        return dificuldade == Dificuldade.DIFICIL ? 3 : 2;
+        return dificuldade.perigos();
     }
 
     public int pontuacaoInicial(Dificuldade dificuldade) {
-        if (dificuldade == Dificuldade.FACIL) {
-            return 30;
-        }
-
-        return dificuldade == Dificuldade.DIFICIL ? 45 : 20;
+        return dificuldade.pontuacaoInicial();
     }
 
     public void gerarElementos(
@@ -52,7 +42,7 @@ public class GeradorMissao {
             int x = coordenada(raio);
             int y = coordenada(raio);
 
-            if (posicaoOcupada(missao, x, y)) {
+            if (missao.posicaoOcupada(x, y)) {
                 continue;
             }
 
@@ -77,7 +67,7 @@ public class GeradorMissao {
             int x = coordenada(raio);
             int y = coordenada(raio);
 
-            if (!posicaoOcupada(missao, x, y)) {
+            if (!missao.posicaoOcupada(x, y)) {
                 missao.addAsteroide(new Asteroide(x, y));
             }
         }
@@ -86,41 +76,13 @@ public class GeradorMissao {
             int x = coordenada(raio);
             int y = coordenada(raio);
 
-            if (!posicaoOcupada(missao, x, y)) {
-                missao.addInimigo(new Inimigo(x, y));
+            if (!missao.posicaoOcupada(x, y)) {
+                missao.addInimigo(dificuldade.tipoInimigo(missao.getInimigos().size()).criar(x, y, -raio, raio));
             }
         }
     }
 
     private int coordenada(int raio) {
         return random.nextInt(raio * 2 + 1) - raio;
-    }
-
-    private boolean posicaoOcupada(Missao missao, int x, int y) {
-        Nave nave = missao.getNave();
-
-        if (nave.getX() == x && nave.getY() == y) {
-            return true;
-        }
-
-        for (Passageiro passageiro : missao.getPassageiros()) {
-            if (passageiro.getX() == x && passageiro.getY() == y) {
-                return true;
-            }
-        }
-
-        for (Asteroide asteroide : missao.getAsteroides()) {
-            if (asteroide.getX() == x && asteroide.getY() == y) {
-                return true;
-            }
-        }
-
-        for (Inimigo inimigo : missao.getInimigos()) {
-            if (inimigo.getX() == x && inimigo.getY() == y) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

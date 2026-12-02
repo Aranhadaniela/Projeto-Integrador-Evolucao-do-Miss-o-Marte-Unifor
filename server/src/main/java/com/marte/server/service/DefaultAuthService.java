@@ -4,11 +4,11 @@ import com.marte.server.domain.User;
 import com.marte.server.repository.UserRepository;
 import com.marte.server.security.PasswordHasher;
 import com.marte.server.security.TokenService;
-import com.marte.server.web.dto.AuthResponse;
-import com.marte.server.web.dto.LoginRequest;
-import com.marte.server.web.dto.RegisterRequest;
-import com.marte.server.web.error.UnauthorizedException;
-import com.marte.server.web.error.UsernameAlreadyExistsException;
+import com.marte.server.dto.AuthResponse;
+import com.marte.server.dto.LoginRequest;
+import com.marte.server.dto.RegisterRequest;
+import com.marte.server.exception.UnauthorizedException;
+import com.marte.server.exception.UsernameAlreadyExistsException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 

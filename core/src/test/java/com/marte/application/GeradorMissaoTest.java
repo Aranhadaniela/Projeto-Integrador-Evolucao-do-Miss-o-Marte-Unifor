@@ -94,4 +94,21 @@ class GeradorMissaoTest {
                 gerador.pontuacaoInicial(dificuldade)
         );
     }
+
+    @Test
+    void facilTemSoInimigosComunsEDificilTemTodosOsTipos() {
+        GeradorMissao g = new GeradorMissao(new Random(3));
+
+        Missao facil = new Missao(new Nave("A-1", 5));
+        g.gerarElementos(facil, 5, Dificuldade.FACIL);
+        for (Inimigo i : facil.getInimigos()) {
+            assertEquals(com.marte.domain.TipoInimigo.COMUM, i.getTipo());
+        }
+
+        Missao dificil = new Missao(new Nave("A-1", 5));
+        g.gerarElementos(dificil, 5, Dificuldade.DIFICIL);
+        assertEquals(com.marte.domain.TipoInimigo.COMUM, dificil.getInimigos().get(0).getTipo());
+        assertEquals(com.marte.domain.TipoInimigo.PATRULHEIRO, dificil.getInimigos().get(1).getTipo());
+        assertEquals(com.marte.domain.TipoInimigo.PERSEGUIDOR, dificil.getInimigos().get(2).getTipo());
+    }
 }
