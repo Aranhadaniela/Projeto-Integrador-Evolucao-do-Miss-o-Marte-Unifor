@@ -77,7 +77,8 @@ O `core` não pergunta em qual plataforma está; o que muda entre desktop e Andr
 | Strategy | `FonteDeAcoes` | de onde vem a ação do jogador; a tela só chama `proximaAcao()` |
 | Adapter | `TecladoAcoes`, `ToqueAcoes` | traduzem teclas e toque/clique do libGDX para o vocabulário de ações |
 | Composite | `AcoesComposta` | combina as fontes (teclado primeiro, depois toque) |
-| Injeção de dependência | `Plataforma` | diretório de dados, URL padrão do servidor, botões virtuais, login por toque |
+| Strategy | `EntradaDeTexto` | como o texto do login é pedido (teclado virtual no Android) |
+| Injeção de dependência | `Plataforma` | diretório de dados, URL padrão do servidor, botões virtuais, teclado virtual e `EntradaDeTexto` |
 
 `PlataformaDesktop` (módulo lwjgl3) e `PlataformaAndroid` (módulo android) implementam `Plataforma`. Para uma nova plataforma basta outra implementação e um launcher. Não há mais `Gdx.app.getType()` no `core`. Teste: `AcoesCompostaTest`.
 
@@ -99,7 +100,7 @@ Também: o `GameScreen` duplicava a geração de elementos da `GeradorMissao`; p
 
 ## Limitações
 
-- **Android**: APK de debug gerado e testado **só no emulador** (abre, entra como convidado, desenha os botões e o toque em D moveu a nave uma casa); não foi testado em aparelho físico. Sem teclado físico, o login Android é pulado com um toque (modo convidado); cadastro/login no celular não foi implementado. No Android o servidor padrão é `http://10.0.2.2:8080` (host do emulador); `usesCleartextTraffic` está ligado porque o servidor local é HTTP. `minSdk 26`, `compileSdk 35`, AGP 8.5.2.
+- **Android**: APK de debug gerado e testado **só no emulador** (abre, entra como convidado, desenha os botões e o toque em D moveu a nave uma casa); não foi testado em aparelho físico. Cadastro e login funcionam por toque: a `LoginScreen` tem campos e botões (`MapeadorToqueLogin`, testado) e o texto vem do teclado virtual via `EntradaDeTexto` (Strategy; `EntradaTextoAndroid` no módulo android, com `IME_FLAG_NO_EXTRACT_UI` para o teclado não cobrir o diálogo em paisagem). Verificado no emulador: cadastro de `mobile01` contra o servidor local (confirmado por login via API), jogo com "Jogador: mobile01"; o modo convidado continua disponível. No teclado de tela cheia, a confirmação é pela tecla ✓/Enter. No Android o servidor padrão é `http://10.0.2.2:8080` (host do emulador); `usesCleartextTraffic` está ligado porque o servidor local é HTTP. `minSdk 26`, `compileSdk 35`, AGP 8.5.2.
 - **Toque**: botões W/A/S/D, C, R e Q no canto direito (mais os de nível, ranking e menu à esquerda), mapeados por `MapeadorToque`; o desktop não os desenha nem os usa (continua só com teclado).
 - Quadro Kanban: atualizado por issues; cartões do GitHub Project dependem de permissão de `gh` (escopo `project`).
 - Servidor não foi publicado em nuvem (fora do escopo).

@@ -438,7 +438,7 @@ public class GameScreen extends ScreenAdapter {
 
         font.setColor(Color.LIGHT_GRAY);
         font.draw(batch,
-                "Legenda: Azul = Nave | Amarelo = Tripulacao | Cinza = Asteroide | Vermelho = Inimigo | Roxo = Patrulheiro | Rosa = Perseguidor",
+                "Azul=Nave | Amarelo=Tripulacao | Cinza=Asteroide | Inimigos: Vermelho=comum Roxo=patrulha Rosa=persegue",
                 20f, viewport.getWorldHeight() - 46f);
 
         font.setColor(Color.CYAN);

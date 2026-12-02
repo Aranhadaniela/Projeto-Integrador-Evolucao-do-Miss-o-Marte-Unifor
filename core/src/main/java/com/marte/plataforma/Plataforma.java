@@ -1,5 +1,6 @@
 package com.marte.plataforma;
 
+import com.marte.input.EntradaDeTexto;
 import java.nio.file.Path;
 
 /**
@@ -17,6 +18,9 @@ public interface Plataforma {
     /** Se a interface deve oferecer botoes virtuais acionaveis por toque/clique. */
     boolean usaBotoesVirtuais();
 
-    /** Se um toque na tela de login entra como convidado (celular nao tem teclado fisico). */
-    boolean loginPorToque();
+    /** Se o texto do login e informado pelo teclado virtual do aparelho (celular nao tem teclado fisico). */
+    boolean usaTecladoVirtual();
+
+    /** Como o texto do login e pedido quando {@link #usaTecladoVirtual()} e verdadeiro. */
+    EntradaDeTexto entradaDeTexto();
 }
