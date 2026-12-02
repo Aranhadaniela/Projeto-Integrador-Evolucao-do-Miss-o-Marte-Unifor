@@ -98,6 +98,20 @@ Por nível (`GeradorMissao.tipoInimigo`): **Fácil** só comuns (comportamento a
 
 Também: o `GameScreen` duplicava a geração de elementos da `GeradorMissao`; passou a usar o gerador (uma só regra, testada). Testes: `ComportamentoInimigoTest` (perseguição, patrulha, limites do tabuleiro, equivalência com a versão-base) e um caso novo em `GeradorMissaoTest`.
 
+## Refatoracao SOLID/GRASP e remocao de codigo morto
+
+Sem mudanca de comportamento (50 -> 63 testes no core, servidor com 34, todos verdes):
+
+| Problema | Correcao |
+|---|---|
+| `GameScreen` com varias responsabilidades (SRP) | `EfeitosSonoros` (som), `MensagensPartida` (textos), `RankingGlobal` (busca do ranking), `EnvioDaPartida` (envio unico por partida); a tela so desenha e traduz entrada |
+| `switch`/`if` por tipo e por nivel (OCP) | `TipoInimigo` cria via fabrica por constante; `Dificuldade` carrega passageiros, perigos, pontuacao e tipos de inimigo; `EnumMap` de texturas |
+| Verificacao de celula ocupada duplicada | `Missao.posicaoOcupada` (Especialista na Informacao) |
+| Regra de validacao e texto de erro na tela de login | `Credenciais.completa()` e `MensagensPartida.erroDeLogin` |
+| `Partida` chamava `System.nanoTime()` (DIP) | relogio injetavel (`LongSupplier`); o construtor antigo continua valendo |
+| `service` importava a camada `web` | DTOs em `server.dto`, excecoes em `server.exception`; `ApiException` guarda o codigo como `int`, e so o `GlobalExceptionHandler` conhece `HttpStatus` |
+| Codigo morto | `Nave.moveUp/Down/Left/Right`, `Dificuldade.deString`, `Partida.getMissao`, `User.getCreatedAt` e imports sem uso |
+
 ## Limitações
 
 - **Android**: APK de debug gerado e testado **só no emulador** (abre, entra como convidado, desenha os botões e o toque em D moveu a nave uma casa); não foi testado em aparelho físico. Cadastro e login funcionam por toque: a `LoginScreen` tem campos e botões (`MapeadorToqueLogin`, testado) e o texto vem do teclado virtual via `EntradaDeTexto` (Strategy; `EntradaTextoAndroid` no módulo android, com `IME_FLAG_NO_EXTRACT_UI` para o teclado não cobrir o diálogo em paisagem). Verificado no emulador: cadastro de `mobile01` contra o servidor local (confirmado por login via API), jogo com "Jogador: mobile01"; o modo convidado continua disponível. No teclado de tela cheia, a confirmação é pela tecla ✓/Enter. No Android o servidor padrão é `http://10.0.2.2:8080` (host do emulador); `usesCleartextTraffic` está ligado porque o servidor local é HTTP. `minSdk 26`, `compileSdk 35`, AGP 8.5.2.

@@ -1,6 +1,6 @@
 # Arquitetura da Sprint 3: SOLID e GRASP no codigo
 
-Pacotes em `server/src/main/java/com/marte/server`: `web` (controladores, interceptor, DTOs, erros), `service` (casos de uso), `ranking`, `mapper`, `repository`, `domain` (entidades JPA), `security`.
+Pacotes em `server/src/main/java/com/marte/server`: `web` (controladores, interceptor, handler de erros), `dto` (contrato da API), `exception` (erros de caso de uso, sem Spring), `service` (casos de uso), `ranking`, `mapper`, `repository`, `domain` (entidades JPA), `security`.
 
 ## SOLID
 
@@ -22,7 +22,7 @@ Pacotes em `server/src/main/java/com/marte/server`: `web` (controladores, interc
 
 **Controlador.** Os `*Controller` sao adaptadores finos: sem `if` de regra de negocio, so delegam. A autenticacao tambem fica fora deles (`AuthInterceptor`).
 
-**Baixo acoplamento.** Camadas conversam por interfaces e DTOs (`RegisterRequest`, `AuthResponse`, `MatchResponse`...). O servidor nao importa nada do cliente, e o cliente so conhece o contrato HTTP (`MarteApi`/`HttpMarteApi` usam JSON, nao classes do servidor).
+**Baixo acoplamento.** Camadas conversam por interfaces e DTOs; `service` e `ranking` dependem so de `dto` e `exception`, nunca de `web` (`RegisterRequest`, `AuthResponse`, `MatchResponse`...). O servidor nao importa nada do cliente, e o cliente so conhece o contrato HTTP (`MarteApi`/`HttpMarteApi` usam JSON, nao classes do servidor).
 
 **Alta coesao.** Autenticacao e ranking estao em servicos separados; `GlobalExceptionHandler` so converte excecoes em `ApiError`; `Session` (cliente) so guarda o token em memoria.
 
