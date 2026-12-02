@@ -76,7 +76,7 @@ public class Missao {
             int maxY) {
 
         for (Inimigo inimigo : inimigos) {
-            inimigo.mover(random, minX, maxX, minY, maxY);
+            inimigo.mover(nave, random, minX, maxX, minY, maxY);
         }
     }
 

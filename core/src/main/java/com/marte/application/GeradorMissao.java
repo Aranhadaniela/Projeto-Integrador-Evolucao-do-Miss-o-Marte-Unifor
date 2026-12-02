@@ -9,6 +9,7 @@ import com.marte.domain.Inimigo;
 import com.marte.domain.Nave;
 import com.marte.domain.Passageiro;
 import com.marte.domain.Professor;
+import com.marte.domain.TipoInimigo;
 
 import java.util.Random;
 
@@ -87,9 +88,17 @@ public class GeradorMissao {
             int y = coordenada(raio);
 
             if (!posicaoOcupada(missao, x, y)) {
-                missao.addInimigo(new Inimigo(x, y));
+                missao.addInimigo(tipoInimigo(dificuldade, missao.getInimigos().size()).criar(x, y, -raio, raio));
             }
         }
+    }
+
+    /** Facil: so comuns (comportamento da versao-base). Medio: o segundo e patrulheiro. Dificil: comum, patrulheiro e perseguidor. */
+    public TipoInimigo tipoInimigo(Dificuldade dificuldade, int indice) {
+        if (dificuldade == Dificuldade.FACIL) return TipoInimigo.COMUM;
+        if (indice == 1) return TipoInimigo.PATRULHEIRO;
+        if (indice == 2) return TipoInimigo.PERSEGUIDOR;
+        return TipoInimigo.COMUM;
     }
 
     private int coordenada(int raio) {

@@ -14,6 +14,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import com.marte.api.RankingEntry;
+import com.marte.application.GeradorMissao;
 import com.marte.application.Missao;
 import com.marte.application.Partida;
 import com.marte.application.PublicadorDePartida;
@@ -52,6 +53,8 @@ public class GameScreen extends ScreenAdapter {
     private final Texture paxTex;
     private final Texture astTex;
     private final Texture enemyTex;
+    private final Texture patrolTex;
+    private final Texture chaserTex;
     private final AudioDevice audioDevice;
     private final FonteDeAcoes acoes;
 
@@ -84,6 +87,8 @@ public class GameScreen extends ScreenAdapter {
         this.shipTex = box(Color.valueOf("2563eb"), Color.valueOf("bfdbfe"));
         this.paxTex = box(Color.valueOf("d97706"), Color.valueOf("fef08a"));
         this.astTex = box(Color.valueOf("4b5563"), Color.valueOf("9ca3af"));
+        this.patrolTex = box(Color.valueOf("7c3aed"), Color.valueOf("ddd6fe"));
+        this.chaserTex = box(Color.valueOf("be185d"), Color.valueOf("fbcfe8"));
         this.enemyTex = box(Color.valueOf("dc2626"), Color.valueOf("fca5a5"));
         this.audioDevice = initAudioDevice();
         this.acoes = game.getPlataforma().usaBotoesVirtuais()
@@ -142,51 +147,12 @@ public class GameScreen extends ScreenAdapter {
         this.statusEnvio = "";
         this.missao = new Missao(new Nave("A-1", 5));
 
-        int scoreInicial = (dificuldade == Dificuldade.FACIL)
-                ? 30
-                : (dificuldade == Dificuldade.DIFICIL ? 45 : 20);
+        GeradorMissao gerador = new GeradorMissao(random);
+        int scoreInicial = gerador.pontuacaoInicial(dificuldade);
 
         this.hudStatus = "Mover: WASD/setas ou botoes | C: embarcar | R: reiniciar | 1/2/3: nivel | G: ranking | ESC/Voltar: menu";
 
-        int totalPax = (dificuldade == Dificuldade.FACIL) ? 4 : 5;
-        int hazards = (dificuldade == Dificuldade.FACIL)
-                ? 1
-                : (dificuldade == Dificuldade.DIFICIL ? 3 : 2);
-
-        while (missao.getPassageiros().size() < totalPax) {
-            int x = random.nextInt(radius * 2 + 1) - radius;
-            int y = random.nextInt(radius * 2 + 1) - radius;
-
-            if ((x == 0 && y == 0) || occupied(x, y)) continue;
-
-            int i = missao.getPassageiros().size();
-
-            if (i % 5 == 4) {
-                missao.addPassageiro(new Astronauta("Ast. Maria", x, y));
-            } else if (i % 2 == 1) {
-                missao.addPassageiro(new Engenheiro("Eng. " + i, x, y));
-            } else {
-                missao.addPassageiro(new Professor("Prof. " + i, x, y));
-            }
-        }
-
-        while (missao.getAsteroides().size() < hazards) {
-            int x = random.nextInt(radius * 2 + 1) - radius;
-            int y = random.nextInt(radius * 2 + 1) - radius;
-
-            if ((x == 0 && y == 0) || occupied(x, y)) continue;
-
-            missao.addAsteroide(new Asteroide(x, y));
-        }
-
-        while (missao.getInimigos().size() < hazards) {
-            int x = random.nextInt(radius * 2 + 1) - radius;
-            int y = random.nextInt(radius * 2 + 1) - radius;
-
-            if ((x == 0 && y == 0) || occupied(x, y)) continue;
-
-            missao.addInimigo(new Inimigo(x, y));
-        }
+        gerador.gerarElementos(missao, radius, dificuldade);
 
         this.partida = new Partida(
                 missao,
@@ -216,6 +182,14 @@ public class GameScreen extends ScreenAdapter {
         }
 
         return false;
+    }
+
+    private Texture texturaDoInimigo(Inimigo i) {
+        switch (i.getTipo()) {
+            case PATRULHEIRO: return patrolTex;
+            case PERSEGUIDOR: return chaserTex;
+            default: return enemyTex;
+        }
     }
 
     private static char nivelDoBotao(Dificuldade d) {
@@ -445,7 +419,7 @@ public class GameScreen extends ScreenAdapter {
         }
 
         for (Inimigo i : missao.getInimigos()) {
-            drawObj(i.getX(), i.getY(), startX, startY, enemyTex);
+            drawObj(i.getX(), i.getY(), startX, startY, texturaDoInimigo(i));
         }
 
         Nave nave = missao.getNave();
@@ -464,7 +438,7 @@ public class GameScreen extends ScreenAdapter {
 
         font.setColor(Color.LIGHT_GRAY);
         font.draw(batch,
-                "Legenda: Azul = Nave | Amarelo = Tripulacao | Cinza = Asteroide | Vermelho = Inimigo",
+                "Legenda: Azul = Nave | Amarelo = Tripulacao | Cinza = Asteroide | Vermelho = Inimigo | Roxo = Patrulheiro | Rosa = Perseguidor",
                 20f, viewport.getWorldHeight() - 46f);
 
         font.setColor(Color.CYAN);
@@ -507,6 +481,8 @@ public class GameScreen extends ScreenAdapter {
         font.dispose();
         tileTex.dispose();
         padTex.dispose();
+        patrolTex.dispose();
+        chaserTex.dispose();
         shipTex.dispose();
         paxTex.dispose();
         astTex.dispose();

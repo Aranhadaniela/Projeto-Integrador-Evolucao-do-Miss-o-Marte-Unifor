@@ -12,7 +12,7 @@ Entrega fora do prazo (29/11). Foi aplicado o **corte de emergência**: T0, T1, 
 | T3 Módulo Android | feito (APK gerado e executado no emulador `Medium_Phone_API_36.1`) | `./gradlew :android:assembleDebug` → `android/build/outputs/apk/debug/android-debug.apk` (~1,8 MB) |
 | T4 Controles por toque | feito | `MapeadorToque` (puro) + `MapeadorToqueTest`; botões virtuais só no Android |
 | T5 Servidor para publicação | feito | `/actuator/health`, variáveis de ambiente, `HealthEndpointTest` |
-| T6 Melhoria | **não implementada** | sem tempo |
+| T6 Melhoria | feito | inimigos com comportamentos (patrulheiro, perseguidor); `ComportamentoInimigoTest` |
 | T7 Regressão | parcial | testes automatizados; partida manual no desktop não foi exercitada neste ambiente |
 | T8 Documentação | feito | README e este arquivo |
 | T9 Verificação final | feito | seção "Verificação final" |
@@ -68,11 +68,39 @@ Antes: no celular só havia botões de movimento; não dava para trocar o nível
 - `MapeadorToque` ganhou os novos botões e testes (posições, sem sobreposição, sem invadir o tabuleiro).
 - Esta mudança também incorpora a seleção de nível por teclas 1/2/3 e a correção do ESC no primeiro frame, que estavam sem commit.
 
+## Arquitetura multiplataforma (desktop e celular)
+
+O `core` não pergunta em qual plataforma está; o que muda entre desktop e Android é injetado pelo launcher.
+
+| Padrão | Classe | Papel |
+|---|---|---|
+| Strategy | `FonteDeAcoes` | de onde vem a ação do jogador; a tela só chama `proximaAcao()` |
+| Adapter | `TecladoAcoes`, `ToqueAcoes` | traduzem teclas e toque/clique do libGDX para o vocabulário de ações |
+| Composite | `AcoesComposta` | combina as fontes (teclado primeiro, depois toque) |
+| Injeção de dependência | `Plataforma` | diretório de dados, URL padrão do servidor, botões virtuais, login por toque |
+
+`PlataformaDesktop` (módulo lwjgl3) e `PlataformaAndroid` (módulo android) implementam `Plataforma`. Para uma nova plataforma basta outra implementação e um launcher. Não há mais `Gdx.app.getType()` no `core`. Teste: `AcoesCompostaTest`.
+
+Correção junto: `Path.of` exige Android API 34 (o `minSdk` é 26); foi trocado por `Paths.get`, apontado pelo lint do Android.
+
+## Melhoria de evolução livre (T6): inimigos com comportamentos
+
+Antes, todo inimigo andava aleatoriamente. Agora o movimento é uma Strategy (`ComportamentoInimigo`) e o tipo é criado por `TipoInimigo` (Factory Method):
+
+| Tipo | Comportamento | Cor |
+|---|---|---|
+| COMUM | aleatório (idêntico ao da versão-base, mesma trajetória com a mesma semente) | vermelho |
+| PATRULHEIRO | vai e volta na horizontal | roxo |
+| PERSEGUIDOR | aproxima-se da nave, mas só a cada 2 turnos (dá para fugir) | rosa |
+
+Por nível (`GeradorMissao.tipoInimigo`): **Fácil** só comuns (comportamento anterior preservado); **Médio** o 2º inimigo é patrulheiro; **Difícil** comum, patrulheiro e perseguidor. Alteração intencional: Médio e Difícil ficam mais variados.
+
+Também: o `GameScreen` duplicava a geração de elementos da `GeradorMissao`; passou a usar o gerador (uma só regra, testada). Testes: `ComportamentoInimigoTest` (perseguição, patrulha, limites do tabuleiro, equivalência com a versão-base) e um caso novo em `GeradorMissaoTest`.
+
 ## Limitações
 
 - **Android**: APK de debug gerado e testado **só no emulador** (abre, entra como convidado, desenha os botões e o toque em D moveu a nave uma casa); não foi testado em aparelho físico. Sem teclado físico, o login Android é pulado com um toque (modo convidado); cadastro/login no celular não foi implementado. No Android o servidor padrão é `http://10.0.2.2:8080` (host do emulador); `usesCleartextTraffic` está ligado porque o servidor local é HTTP. `minSdk 26`, `compileSdk 35`, AGP 8.5.2.
 - **Toque**: botões W/A/S/D, C, R e Q no canto direito (mais os de nível, ranking e menu à esquerda), mapeados por `MapeadorToque`; o desktop não os desenha nem os usa (continua só com teclado).
-- **Melhoria (T6)**: não implementada.
 - Quadro Kanban: atualizado por issues; cartões do GitHub Project dependem de permissão de `gh` (escopo `project`).
 - Servidor não foi publicado em nuvem (fora do escopo).
 
@@ -82,7 +110,7 @@ Ver "Resultados" ao final deste arquivo.
 
 ## Resultados (2026-12-01)
 
-- Raiz (`core`, `lwjgl3`): `./gradlew clean test build` → BUILD SUCCESSFUL.
+- Raiz (`core`, `lwjgl3`): `./gradlew clean test build` → BUILD SUCCESSFUL (50 testes no core, 0 falhas).
 - `server/`: `./gradlew clean test build` → BUILD SUCCESSFUL (inclui `HealthEndpointTest`).
 - Android: `./gradlew :android:assembleDebug` → BUILD SUCCESSFUL (APK em `android/build/outputs/apk/debug/`).
 - Segredos: `git grep` e busca no histórico por `secret`/`password` com valor literal não encontraram nada; o segredo do token só vem do ambiente.
