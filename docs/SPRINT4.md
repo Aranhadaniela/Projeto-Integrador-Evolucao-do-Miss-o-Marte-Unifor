@@ -94,13 +94,13 @@ Antes, todo inimigo andava aleatoriamente. Agora o movimento é uma Strategy (`C
 | PATRULHEIRO | vai e volta na horizontal | roxo |
 | PERSEGUIDOR | aproxima-se da nave, mas só a cada 2 turnos (dá para fugir) | rosa |
 
-Por nível (`GeradorMissao.tipoInimigo`): **Fácil** só comuns (comportamento anterior preservado); **Médio** o 2º inimigo é patrulheiro; **Difícil** comum, patrulheiro e perseguidor. Alteração intencional: Médio e Difícil ficam mais variados.
+Por nível (a própria `Dificuldade` guarda os tipos: `Dificuldade.tipoInimigo(i)`; ver a seção de refatoração abaixo): **Fácil** só comuns (comportamento anterior preservado); **Médio** o 2º inimigo é patrulheiro; **Difícil** comum, patrulheiro e perseguidor. Alteração intencional: Médio e Difícil ficam mais variados.
 
 Também: o `GameScreen` duplicava a geração de elementos da `GeradorMissao`; passou a usar o gerador (uma só regra, testada). Testes: `ComportamentoInimigoTest` (perseguição, patrulha, limites do tabuleiro, equivalência com a versão-base) e um caso novo em `GeradorMissaoTest`.
 
 ## Refatoracao SOLID/GRASP e remocao de codigo morto
 
-Sem mudanca de comportamento (50 -> 63 testes no core, servidor com 34, todos verdes):
+Sem mudanca de comportamento (50 -> 64 testes no core, servidor com 34, todos verdes):
 
 | Problema | Correcao |
 |---|---|
@@ -125,7 +125,7 @@ Ver "Resultados" ao final deste arquivo.
 
 ## Resultados (2026-12-01)
 
-- Raiz (`core`, `lwjgl3`): `./gradlew clean test build` → BUILD SUCCESSFUL (50 testes no core, 0 falhas).
+- Raiz (`core`, `lwjgl3`): `./gradlew clean test build` → BUILD SUCCESSFUL (64 testes no core, 0 falhas, após a refatoração SOLID/GRASP; eram 50 antes dela).
 - `server/`: `./gradlew clean test build` → BUILD SUCCESSFUL (inclui `HealthEndpointTest`).
 - Android: `./gradlew :android:assembleDebug` → BUILD SUCCESSFUL (APK em `android/build/outputs/apk/debug/`).
 - Segredos: `git grep` e busca no histórico por `secret`/`password` com valor literal não encontraram nada; o segredo do token só vem do ambiente.

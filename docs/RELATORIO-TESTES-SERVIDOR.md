@@ -13,7 +13,9 @@ Gerado em 2026-11-29 por `./gradlew test` (JUnit 5) no modulo `server/`.
 | DefaultRankingServiceTest | 2 | 0 |
 | ApiFlowIntegrationTest | 9 | 0 |
 
-**Total: 32 testes, 0 falhas.**
+**Total na Sprint 3: 32 testes, 0 falhas.**
+
+Atualização (Sprint 4): `HealthEndpointTest` (2 testes, `/actuator/health`) eleva o total para **34 testes, 0 falhas**.
 
 Cobertura por tipo: repositorios (H2), hash BCrypt, token JWT (valido, expirado, adulterado, outra chave),
 servicos com dubles (Mockito e `FakeTokenService`) e integracao MockMvc (cadastro, duplicado, senha errada,
