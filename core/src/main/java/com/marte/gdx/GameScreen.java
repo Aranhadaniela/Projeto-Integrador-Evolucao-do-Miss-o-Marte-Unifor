@@ -3,7 +3,6 @@ package com.marte.gdx;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.ScreenAdapter;
-import com.badlogic.gdx.audio.AudioDevice;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
@@ -30,13 +29,16 @@ import com.marte.domain.Professor;
 import com.marte.input.AcoesComposta;
 import com.marte.input.FonteDeAcoes;
 import com.marte.input.MapeadorToque;
+import com.marte.application.MensagensPartida;
+import com.marte.domain.TipoInimigo;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 public class GameScreen extends ScreenAdapter {
 
     private static final float TILE_SIZE = 46f;
-    private static final int SAMPLE_RATE = 22050;
 
     private final MissaoMarteGame game;
     private Dificuldade dificuldade;
@@ -55,7 +57,8 @@ public class GameScreen extends ScreenAdapter {
     private final Texture enemyTex;
     private final Texture patrolTex;
     private final Texture chaserTex;
-    private final AudioDevice audioDevice;
+    private final EfeitosSonoros sons = new EfeitosSonoros();
+    private final Map<TipoInimigo, Texture> texturasInimigo = new EnumMap<>(TipoInimigo.class);
     private final FonteDeAcoes acoes;
 
     private Missao missao;
@@ -90,41 +93,14 @@ public class GameScreen extends ScreenAdapter {
         this.patrolTex = box(Color.valueOf("7c3aed"), Color.valueOf("ddd6fe"));
         this.chaserTex = box(Color.valueOf("be185d"), Color.valueOf("fbcfe8"));
         this.enemyTex = box(Color.valueOf("dc2626"), Color.valueOf("fca5a5"));
-        this.audioDevice = initAudioDevice();
+        texturasInimigo.put(TipoInimigo.COMUM, enemyTex);
+        texturasInimigo.put(TipoInimigo.PATRULHEIRO, patrolTex);
+        texturasInimigo.put(TipoInimigo.PERSEGUIDOR, chaserTex);
         this.acoes = game.getPlataforma().usaBotoesVirtuais()
                 ? new AcoesComposta(new TecladoAcoes(), new ToqueAcoes(camera, viewport))
                 : new TecladoAcoes();
 
         resetMatch();
-    }
-
-    private AudioDevice initAudioDevice() {
-        try {
-            return Gdx.audio != null
-                    ? Gdx.audio.newAudioDevice(SAMPLE_RATE, true)
-                    : null;
-        } catch (Exception ignored) {
-            return null;
-        }
-    }
-
-    private void playTone(double freqHz, double durationSec, double volume) {
-        if (audioDevice == null) return;
-
-        int numSamples = Math.max(1, (int) (SAMPLE_RATE * durationSec));
-        short[] samples = new short[numSamples];
-
-        for (int i = 0; i < numSamples; i++) {
-            double envelope = 1.0 - ((double) i / numSamples);
-            double wave = Math.sin(2.0 * Math.PI * freqHz * i / SAMPLE_RATE);
-            samples[i] = (short) (wave * envelope * volume * Short.MAX_VALUE);
-        }
-
-        try {
-            audioDevice.writeSamples(samples, 0, samples.length);
-        } catch (Exception ignored) {
-            // Ignora falhas de dispositivo de audio em ambientes sem placa de som.
-        }
     }
 
     private Texture box(Color fill, Color border) {
@@ -164,34 +140,6 @@ public class GameScreen extends ScreenAdapter {
         );
     }
 
-    private boolean occupied(int x, int y) {
-        Nave n = missao.getNave();
-
-        if (n.getX() == x && n.getY() == y) return true;
-
-        for (Passageiro p : missao.getPassageiros()) {
-            if (p.getX() == x && p.getY() == y) return true;
-        }
-
-        for (Asteroide a : missao.getAsteroides()) {
-            if (a.getX() == x && a.getY() == y) return true;
-        }
-
-        for (Inimigo i : missao.getInimigos()) {
-            if (i.getX() == x && i.getY() == y) return true;
-        }
-
-        return false;
-    }
-
-    private Texture texturaDoInimigo(Inimigo i) {
-        switch (i.getTipo()) {
-            case PATRULHEIRO: return patrolTex;
-            case PERSEGUIDOR: return chaserTex;
-            default: return enemyTex;
-        }
-    }
-
     private static char nivelDoBotao(Dificuldade d) {
         return d == Dificuldade.FACIL ? '1' : (d == Dificuldade.MEDIO ? '2' : '3');
     }
@@ -227,11 +175,11 @@ public class GameScreen extends ScreenAdapter {
                 dificuldade = acao == '1' ? Dificuldade.FACIL
                         : (acao == '2' ? Dificuldade.MEDIO : Dificuldade.DIFICIL);
                 resetMatch();
-                playTone(520.0, 0.08, 0.25);
+                sons.reinicio();
                 return;
             case 'r':
                 resetMatch();
-                playTone(520.0, 0.08, 0.25);
+                sons.reinicio();
                 return;
             default:
                 break;
@@ -248,33 +196,32 @@ public class GameScreen extends ScreenAdapter {
                 partida.executarComando(comando, random);
 
         if (resultado == Partida.ResultadoComando.ABORTOU) {
-            hudStatus = "Missao encerrada pelo jogador.";
+            hudStatus = MensagensPartida.abortada();
             return;
         }
 
         switch (resultado) {
             case MOVIMENTOU:
-                hudStatus = "Nave em movimento.";
-                playTone(330.0, 0.05, 0.2);
+                hudStatus = MensagensPartida.movimento();
+                sons.movimento();
                 break;
 
             case PASSAGEIRO_RESGATADO:
                 Passageiro passageiro = missao.getNave().getPassageiros()
                         .get(missao.getNave().getPassageiros().size() - 1);
 
-                hudStatus = "Resgatou " + passageiro.getNome()
-                        + " (+" + passageiro.getPontuacao() + " pts)";
-                playTone(660.0, 0.12, 0.3);
+                hudStatus = MensagensPartida.resgate(passageiro);
+                sons.resgate();
                 break;
 
             case NENHUM_PASSAGEIRO:
-                hudStatus = "Nao existe passageiro nesta posicao.";
-                playTone(220.0, 0.07, 0.2);
+                hudStatus = MensagensPartida.semPassageiro();
+                sons.recusa();
                 break;
 
             case NAVE_CHEIA:
-                hudStatus = "A nave esta cheia!";
-                playTone(220.0, 0.07, 0.2);
+                hudStatus = MensagensPartida.naveCheia();
+                sons.recusa();
                 break;
 
             default:
@@ -282,18 +229,18 @@ public class GameScreen extends ScreenAdapter {
         }
 
         if (partida.getVidas() < vidasAntes) {
-            hudStatus = "Colisao! Vidas restantes: " + partida.getVidas();
-            playTone(150.0, 0.18, 0.35);
+            hudStatus = MensagensPartida.colisao(partida.getVidas());
+            sons.colisao();
         }
 
         if (partida.isVitoria()) {
-            hudStatus = "Vitoria! Todos resgatados. Pressione R para jogar novamente.";
-            playTone(880.0, 0.22, 0.35);
+            hudStatus = MensagensPartida.vitoria();
+            sons.vitoria();
         } else if (partida.isEncerrada()) {
-            hudStatus = "Derrota! Pressione R para tentar novamente.";
-            playTone(130.0, 0.28, 0.35);
+            hudStatus = MensagensPartida.derrota();
+            sons.derrota();
         } else if (missao.todosEmbarcados()) {
-            hudStatus = "Todos a bordo! Volte para a base (0,0).";
+            hudStatus = MensagensPartida.voltarABase();
         }
     }
 
@@ -332,20 +279,9 @@ public class GameScreen extends ScreenAdapter {
                 .publicar(partida.getPontuacao(), partida.getDuracaoSegundos())
                 .thenAccept(r -> Gdx.app.postRunnable(() -> {
                     if (id != idPartida) return;
-                    statusEnvio = descreverEnvio(r);
+                    statusEnvio = MensagensPartida.envio(r);
                     if (mostrarRanking) carregarRankingGlobal();
                 }));
-    }
-
-    private static String descreverEnvio(PublicadorDePartida.Resultado r) {
-        switch (r.envio()) {
-            case ENVIADO:
-                return "Resultado enviado ao ranking global.";
-            case FALHOU:
-                return "Salvo localmente. Servidor: " + r.mensagemErro();
-            default:
-                return "Resultado salvo no ranking local (convidado).";
-        }
     }
 
     private void desenharRanking() {
@@ -419,7 +355,7 @@ public class GameScreen extends ScreenAdapter {
         }
 
         for (Inimigo i : missao.getInimigos()) {
-            drawObj(i.getX(), i.getY(), startX, startY, texturaDoInimigo(i));
+            drawObj(i.getX(), i.getY(), startX, startY, texturasInimigo.get(i.getTipo()));
         }
 
         Nave nave = missao.getNave();
@@ -488,8 +424,6 @@ public class GameScreen extends ScreenAdapter {
         astTex.dispose();
         enemyTex.dispose();
 
-        if (audioDevice != null) {
-            audioDevice.dispose();
-        }
+        sons.dispose();
     }
 }
