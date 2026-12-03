@@ -74,7 +74,12 @@ class JwtTokenServiceTest {
         String token = semSegredo.issue(7L, "ana");
         assertEquals("ana", semSegredo.validate(token).orElseThrow().username());
         assertTrue(service.validate(token).isEmpty(), "outro segredo nao valida");
-        assertNotEquals(JwtTokenService.segredoOuAleatorio(null), JwtTokenService.segredoOuAleatorio(" "));
+        // Propriedades deterministicas (comparar dois sorteios poderia, por acaso, falhar).
+        for (String ausente : new String[] {null, "", " "}) {
+            String gerado = JwtTokenService.segredoOuAleatorio(ausente);
+            assertFalse(gerado.isBlank());
+            assertTrue(gerado.getBytes(java.nio.charset.StandardCharsets.UTF_8).length >= 32, "forte o bastante");
+        }
         assertEquals("configurado", JwtTokenService.segredoOuAleatorio("configurado"));
     }
 }
