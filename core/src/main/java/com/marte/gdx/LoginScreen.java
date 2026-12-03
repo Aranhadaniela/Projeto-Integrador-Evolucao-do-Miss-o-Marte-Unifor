@@ -7,16 +7,17 @@ import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
-import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import com.marte.application.Credenciais;
 import com.marte.application.MensagensPartida;
 import com.marte.input.MapeadorToqueLogin;
+import com.marte.visual.SpriteMarte;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -32,9 +33,11 @@ public class LoginScreen extends ScreenAdapter {
     private final OrthographicCamera camera = new OrthographicCamera();
     private final Viewport viewport = new FitViewport(960, 640, camera);
     private final SpriteBatch batch = new SpriteBatch();
-    private final BitmapFont font = new BitmapFont();
-
-    private final Texture caixa = criarCaixa();
+    private final GlyphLayout layout = new GlyphLayout();
+    private static final Color LARANJA = Color.valueOf("ff8a3d");
+    private static final Color BORDA = Color.valueOf("c2552d");
+    private static final Color PAINEL = new Color(0.05f, 0.03f, 0.09f, 0.78f);
+    private float tempo;
     private final StringBuilder usuario = new StringBuilder();
     private final StringBuilder senha = new StringBuilder();
     private static final int FOCO_USUARIO = 0;
@@ -48,7 +51,6 @@ public class LoginScreen extends ScreenAdapter {
 
     public LoginScreen(MissaoMarteGame game) {
         this.game = game;
-        this.font.getData().setScale(1.3f);
     }
 
     @Override
@@ -69,15 +71,6 @@ public class LoginScreen extends ScreenAdapter {
     @Override
     public void hide() {
         Gdx.input.setInputProcessor(null);
-    }
-
-    private static Texture criarCaixa() {
-        Pixmap pm = new Pixmap(4, 4, Pixmap.Format.RGBA8888);
-        pm.setColor(Color.WHITE);
-        pm.fill();
-        Texture t = new Texture(pm);
-        pm.dispose();
-        return t;
     }
 
     /** Toque (celular) ou clique (desktop) nos campos e botoes, traduzido por {@link MapeadorToqueLogin}. */
@@ -213,44 +206,101 @@ public class LoginScreen extends ScreenAdapter {
     @Override
     public void render(float delta) {
         tratarToque();
-        Gdx.gl.glClearColor(0.05f, 0.07f, 0.13f, 1f);
+        tempo += delta;
+        Gdx.gl.glClearColor(0.04f, 0.02f, 0.07f, 1f);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
 
+        RecursosVisuais rv = game.getRecursos();
+        BitmapFont font = rv.fonte();
         viewport.apply();
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
 
-        font.setColor(Color.GOLD);
-        font.draw(batch, "MISSAO MARTE - " + (modoRegistro ? "CADASTRO" : "ENTRAR"), 280f, 520f);
+        batch.draw(rv.fundo(), 0, 0, 960f, 640f);
+
+        // Titulo com sombra e a nave flutuando ao lado.
+        BitmapFont grande = rv.fonteGrande();
+        String titulo = "MISSAO MARTE";
+        layout.setText(grande, titulo);
+        float tx = (960f - layout.width) / 2f;
+        grande.setColor(0.2f, 0.05f, 0.05f, 1f);
+        grande.draw(batch, titulo, tx + 3f, 593f);
+        grande.setColor(LARANJA);
+        grande.draw(batch, titulo, tx, 596f);
+        float flutua = MathUtils.sin(tempo * 2f) * 6f;
+        batch.draw(rv.sprite(SpriteMarte.CHAMA_A), tx - 70f, 545f + flutua, 52f, 52f);
+        batch.draw(rv.sprite(SpriteMarte.NAVE), tx - 70f, 545f + flutua, 52f, 52f);
+        font.setColor(Color.valueOf("ffd2b0"));
+        String sub = "Resgate a tripulacao perdida em Marte e volte a base em seguranca";
+        layout.setText(font, sub);
+        font.draw(batch, sub, (960f - layout.width) / 2f, 520f);
+
+        // Painel do formulario.
+        caixa(260f, 160f, 440f, 330f, PAINEL, 1f);
+        caixa(260f, 488f, 440f, 2f, BORDA, 1f);
+        caixa(260f, 160f, 440f, 2f, BORDA, 1f);
+        font.setColor(LARANJA);
+        font.draw(batch, modoRegistro ? "CADASTRO DE PILOTO" : "ENTRAR NA MISSAO", 280f, 478f);
 
         for (MapeadorToqueLogin.Area a : MapeadorToqueLogin.areas()) {
             boolean campo = a.alvo() == MapeadorToqueLogin.Alvo.USUARIO || a.alvo() == MapeadorToqueLogin.Alvo.SENHA;
             boolean focado = (a.alvo() == MapeadorToqueLogin.Alvo.USUARIO && foco == FOCO_USUARIO)
-                    || (a.alvo() == MapeadorToqueLogin.Alvo.SENHA && foco == FOCO_SENHA);
-            batch.setColor(focado ? 0.35f : 0.20f, focado ? 0.45f : 0.25f, focado ? 0.75f : 0.40f, campo ? 0.55f : 0.80f);
-            batch.draw(caixa, a.x(), a.y(), a.largura(), a.altura());
+                    || (a.alvo() == MapeadorToqueLogin.Alvo.SENHA && foco == FOCO_SENHA)
+                    || (a.alvo() == MapeadorToqueLogin.Alvo.ALTERNAR_MODO && foco == FOCO_MODO);
+            if (campo) {
+                caixa(a.x(), a.y(), a.largura(), a.altura(), Color.BLACK, 0.55f);
+            } else {
+                caixa(a.x(), a.y(), a.largura(), a.altura(), BORDA, a.alvo() == MapeadorToqueLogin.Alvo.CONFIRMAR ? 0.9f : 0.45f);
+            }
+            if (focado) {
+                caixa(a.x(), a.y(), a.largura(), 2f, Color.GOLD, 1f);
+                caixa(a.x(), a.y() + a.altura() - 2f, a.largura(), 2f, Color.GOLD, 1f);
+            }
         }
-        batch.setColor(Color.WHITE);
 
+        boolean cursor = ((int) (tempo * 2f)) % 2 == 0 && !ocupado;
         font.setColor(Color.WHITE);
-        font.draw(batch, "Usuario: " + usuario + (foco == FOCO_USUARIO && !ocupado ? "_" : ""), 292f, 440f);
-        font.draw(batch, "Senha:   " + "*".repeat(senha.length()) + (foco == FOCO_SENHA && !ocupado ? "_" : ""),
+        font.draw(batch, "Usuario: " + usuario + (foco == FOCO_USUARIO && cursor ? "_" : ""), 292f, 440f);
+        font.draw(batch, "Senha:   " + "*".repeat(senha.length()) + (foco == FOCO_SENHA && cursor ? "_" : ""),
                 292f, 380f);
-        font.setColor(Color.GOLD);
-        font.draw(batch, modoRegistro ? "CADASTRAR" : "ENTRAR", 330f, 311f);
-        font.draw(batch, modoRegistro ? "Ja tenho conta" : "Criar conta", 520f, 311f);
-        font.setColor(Color.WHITE);
-        font.draw(batch, "Jogar como convidado", 380f, 241f);
+        centralizado(font, modoRegistro ? "CADASTRAR" : "ENTRAR", 280f, 195f, 311f, Color.WHITE);
+        centralizado(font, modoRegistro ? "Ja tenho conta" : "Criar conta", 485f, 195f, 311f, Color.valueOf("ffd2b0"));
+        centralizado(font, "Jogar como convidado (ranking local)", 280f, 400f, 241f, Color.valueOf("ffd2b0"));
 
         font.setColor(mensagemDeErro ? Color.SCARLET : Color.CYAN);
-        font.draw(batch, mensagem, 280f, 180f);
+        layout.setText(font, mensagem);
+        font.draw(batch, mensagem, (960f - layout.width) / 2f, 190f);
 
-        font.setColor(Color.LIGHT_GRAY);
-        font.draw(batch, game.getPlataforma().usaTecladoVirtual()
+        // Tripulacao esperando resgate, no chao.
+        SpriteMarte[] tripulacao = {SpriteMarte.ASTRONAUTA, SpriteMarte.ENGENHEIRO, SpriteMarte.PROFESSOR,
+                SpriteMarte.ALIENIGENA, SpriteMarte.OVNI, SpriteMarte.DRONE};
+        for (int i = 0; i < tripulacao.length; i++) {
+            float pulo = Math.abs(MathUtils.sin(tempo * 3f + i)) * 6f;
+            float x = i < 3 ? 70f + i * 56f : 680f + (i - 3) * 56f;
+            batch.draw(rv.sprite(tripulacao[i]), x, 70f + pulo, 44f, 44f);
+        }
+
+        BitmapFont pequena = rv.fontePequena();
+        pequena.setColor(Color.LIGHT_GRAY);
+        String ajuda = game.getPlataforma().usaTecladoVirtual()
                 ? "Toque em um campo para digitar. Convidado usa o ranking local."
-                : "Clique nos campos/botoes ou use TAB, ENTER (confirmar) e ESC (convidado).", 180f, 100f);
+                : "Clique nos campos/botoes ou use TAB, ENTER (confirmar) e ESC (convidado).";
+        layout.setText(pequena, ajuda);
+        pequena.draw(batch, ajuda, (960f - layout.width) / 2f, 140f);
 
         batch.end();
+    }
+
+    private void centralizado(BitmapFont f, String texto, float x, float largura, float y, Color cor) {
+        f.setColor(cor);
+        layout.setText(f, texto);
+        f.draw(batch, texto, x + (largura - layout.width) / 2f, y);
+    }
+
+    private void caixa(float x, float y, float w, float h, Color cor, float alfa) {
+        batch.setColor(cor.r, cor.g, cor.b, cor.a * alfa);
+        batch.draw(game.getRecursos().pixel(), x, y, w, h);
+        batch.setColor(Color.WHITE);
     }
 
     @Override
@@ -260,8 +310,7 @@ public class LoginScreen extends ScreenAdapter {
 
     @Override
     public void dispose() {
+        // Fontes e texturas sao compartilhadas (RecursosVisuais) e liberadas pelo MissaoMarteGame.
         batch.dispose();
-        font.dispose();
-        caixa.dispose();
     }
 }

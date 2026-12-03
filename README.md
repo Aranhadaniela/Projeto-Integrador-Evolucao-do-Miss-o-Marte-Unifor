@@ -1,5 +1,9 @@
 # Missão Marte — UNIFOR
 
+Resgate a tripulação perdida em Marte (astronautas, engenheiros e professores), desvie de asteroides, marcianos, OVNIs e drones caçadores, e volte à base de pouso. Jogo em Java + libGDX (desktop e Android) com servidor Spring Boot de ranking.
+
+![Partida em Marte](docs/imagens/jogo.png)
+
 > **Quer executar?** Veja o guia completo em [`docs/COMO-EXECUTAR.md`](docs/COMO-EXECUTAR.md): servidor, cliente desktop, Android (emulador e celular), demonstração e problemas comuns.
 
 ## Sprint 1 — Arquitetura, Gradle e Testes
@@ -73,3 +77,19 @@ adb install -r android/build/outputs/apk/debug/android-debug.apk
 ```
 
 No Android: login e cadastro por toque (teclado virtual) ou modo convidado; botões virtuais (W/A/S/D, C, R, Q), níveis, ranking e menu. Servidor padrão no emulador: `http://10.0.2.2:8080`. Testado no emulador; não em aparelho físico.
+
+## Sprint 5 — Interface final e estabilização
+
+- Arte pixel-art marciana (nave, tripulação, inimigos, asteroides, solo e céu), animações, efeitos, HUD com vidas e compartimentos, painel de fim de partida e tela de login temática. Detalhes: [`docs/SPRINT5.md`](docs/SPRINT5.md).
+- O Gradle baixa o JDK 17 sozinho se ele não estiver instalado (basta ter algum Java para rodar o wrapper).
+- Verificação de tudo o que o enunciado pede nas Sprints 1–4: [`docs/VERIFICACAO-SPRINTS.md`](docs/VERIFICACAO-SPRINTS.md).
+- Relatório técnico: [`docs/RELATORIO-TECNICO.md`](docs/RELATORIO-TECNICO.md).
+
+| Ação | Teclado | Botão |
+|---|---|---|
+| Mover | `WASD` / setas | W A S D |
+| Embarcar | `C` | C |
+| Reiniciar / encerrar | `R` / `Q` | R / Q |
+| Nível | `1` `2` `3` | 1, 2, 3 |
+| Ranking | `G` | G Ranking |
+| Menu (login) | `ESC` | MENU |

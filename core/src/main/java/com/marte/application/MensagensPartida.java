@@ -23,6 +23,26 @@ public final class MensagensPartida {
     public static String derrota() { return "Derrota! Pressione R para tentar novamente."; }
     public static String voltarABase() { return "Todos a bordo! Volte para a base (0,0)."; }
 
+    /** Titulo do painel de fim de partida. */
+    public static String tituloFim(Partida p) {
+        if (p.isVitoria()) return "MISSAO CUMPRIDA!";
+        if (p.isAbortada()) return "MISSAO ABORTADA";
+        return "MISSAO FRACASSADA";
+    }
+
+    /** Linha de resumo do painel de fim de partida. */
+    public static String resumoFim(Partida p, int resgatados) {
+        return "Pontos: " + p.getPontuacao()
+                + "   Movimentos: " + p.getMovimentos()
+                + "   Resgatados: " + resgatados
+                + "   Tempo: " + p.getDuracaoSegundos() + "s";
+    }
+
+    /** Dica exibida quando a nave esta sobre um passageiro. */
+    public static String dicaEmbarque(Passageiro p) {
+        return "C: embarcar " + p.getNome() + " (" + p.getTipo() + ", +" + p.getPontuacao() + ")";
+    }
+
     public static String envio(PublicadorDePartida.Resultado r) {
         switch (r.envio()) {
             case ENVIADO:

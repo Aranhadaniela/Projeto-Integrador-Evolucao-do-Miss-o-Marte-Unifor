@@ -1,4 +1,3 @@
-
 package com.marte.gdx;
 
 import com.badlogic.gdx.Gdx;
@@ -6,15 +5,18 @@ import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
-import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import com.marte.api.RankingEntry;
 import com.marte.application.EnvioDaPartida;
 import com.marte.application.GeradorMissao;
+import com.marte.application.MensagensPartida;
 import com.marte.application.Missao;
 import com.marte.application.Partida;
 import com.marte.application.Ranking;
@@ -24,22 +26,41 @@ import com.marte.domain.Dificuldade;
 import com.marte.domain.Inimigo;
 import com.marte.domain.Nave;
 import com.marte.domain.Passageiro;
+import com.marte.domain.TipoInimigo;
 import com.marte.input.AcoesComposta;
 import com.marte.input.FonteDeAcoes;
 import com.marte.input.MapeadorToque;
-import com.marte.application.MensagensPartida;
-import com.marte.domain.TipoInimigo;
-import java.util.EnumMap;
+import com.marte.visual.EfeitosVisuais;
+import com.marte.visual.PosicaoSuave;
+import com.marte.visual.SpriteMarte;
+import com.marte.visual.SpritesDoJogo;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
+/**
+ * Tela da partida. Traduz entrada em comandos para {@link Partida} (onde ficam as regras) e desenha
+ * o estado: solo marciano, sprites, HUD, legenda, painel de ranking e painel de fim de partida.
+ * Animacoes ({@link PosicaoSuave}) e efeitos ({@link EfeitosVisuais}) sao so apresentacao: o
+ * dominio continua discreto e testado sem janela.
+ */
 public class GameScreen extends ScreenAdapter {
 
+    private static final float LARGURA_MUNDO = 960f;
+    private static final float ALTURA_MUNDO = 640f;
     private static final float TILE_SIZE = 46f;
+    private static final float SPRITE_SIZE = 40f;
+    private static final float BASE_Y_TABULEIRO = 44f;
+    private static final float VELOCIDADE_ANIMACAO = 9f; // casas por segundo
     private static final int RANKING_TOP = 5;
 
+    private static final Color LARANJA = Color.valueOf("ff8a3d");
+    private static final Color PAINEL = new Color(0.05f, 0.03f, 0.09f, 0.72f);
+    private static final Color BORDA = Color.valueOf("c2552d");
+
     private final MissaoMarteGame game;
+    private final RecursosVisuais rv;
     private Dificuldade dificuldade;
     private final int radius;
     private final Random random = new Random();
@@ -47,22 +68,20 @@ public class GameScreen extends ScreenAdapter {
     private final OrthographicCamera camera;
     private final Viewport viewport;
     private final SpriteBatch batch;
-    private final BitmapFont font;
-    private final Texture tileTex;
-    private final Texture padTex;
-    private final Texture shipTex;
-    private final Texture paxTex;
-    private final Texture astTex;
-    private final Texture enemyTex;
-    private final Texture patrolTex;
-    private final Texture chaserTex;
+    private final GlyphLayout layout = new GlyphLayout();
     private final EfeitosSonoros sons = new EfeitosSonoros();
-    private final Map<TipoInimigo, Texture> texturasInimigo = new EnumMap<>(TipoInimigo.class);
     private final FonteDeAcoes acoes;
 
     private Missao missao;
     private Partida partida;
     private String hudStatus;
+
+    // Estado apenas visual.
+    private final EfeitosVisuais efeitos = new EfeitosVisuais();
+    private final PosicaoSuave naveVisual = new PosicaoSuave(0, 0, VELOCIDADE_ANIMACAO);
+    private final Map<Inimigo, PosicaoSuave> inimigosVisuais = new IdentityHashMap<>();
+    private float rotacaoNave;
+    private float tempo;
 
     // Integracao com o servidor (estado so de apresentacao; as regras ficam em Partida).
     private boolean primeiroFrame = true;
@@ -72,47 +91,21 @@ public class GameScreen extends ScreenAdapter {
 
     public GameScreen(MissaoMarteGame game, Dificuldade dificuldade, int radius) {
         this.game = game;
+        this.rv = game.getRecursos();
         this.envio = new EnvioDaPartida(game.getPublicador(), game.getSession(), Gdx.app::postRunnable);
         this.rankingGlobal = new RankingGlobal(game.getApi(), game.getSession(), Gdx.app::postRunnable);
         this.dificuldade = dificuldade;
         this.radius = radius;
 
         this.camera = new OrthographicCamera();
-        this.viewport = new FitViewport(960, 640, camera);
+        this.viewport = new FitViewport(LARGURA_MUNDO, ALTURA_MUNDO, camera);
         this.batch = new SpriteBatch();
-        this.font = new BitmapFont();
-        this.font.getData().setScale(1.2f);
 
-        this.tileTex = box(Color.valueOf("151b2e"), Color.valueOf("273359"));
-        this.padTex = box(Color.valueOf("124e42"), Color.valueOf("34d399"));
-        this.shipTex = box(Color.valueOf("2563eb"), Color.valueOf("bfdbfe"));
-        this.paxTex = box(Color.valueOf("d97706"), Color.valueOf("fef08a"));
-        this.astTex = box(Color.valueOf("4b5563"), Color.valueOf("9ca3af"));
-        this.patrolTex = box(Color.valueOf("7c3aed"), Color.valueOf("ddd6fe"));
-        this.chaserTex = box(Color.valueOf("be185d"), Color.valueOf("fbcfe8"));
-        this.enemyTex = box(Color.valueOf("dc2626"), Color.valueOf("fca5a5"));
-        texturasInimigo.put(TipoInimigo.COMUM, enemyTex);
-        texturasInimigo.put(TipoInimigo.PATRULHEIRO, patrolTex);
-        texturasInimigo.put(TipoInimigo.PERSEGUIDOR, chaserTex);
         this.acoes = game.getPlataforma().usaBotoesVirtuais()
                 ? new AcoesComposta(new TecladoAcoes(), new ToqueAcoes(camera, viewport))
                 : new TecladoAcoes();
 
         resetMatch();
-    }
-
-    private Texture box(Color fill, Color border) {
-        Pixmap pm = new Pixmap(36, 36, Pixmap.Format.RGBA8888);
-        pm.setColor(fill);
-        pm.fill();
-        pm.setColor(border);
-        pm.drawRectangle(0, 0, 35, 35);
-        pm.drawRectangle(1, 1, 33, 33);
-
-        Texture texture = new Texture(pm);
-        pm.dispose();
-
-        return texture;
     }
 
     private void resetMatch() {
@@ -122,7 +115,7 @@ public class GameScreen extends ScreenAdapter {
         GeradorMissao gerador = new GeradorMissao(random);
         int scoreInicial = gerador.pontuacaoInicial(dificuldade);
 
-        this.hudStatus = "Mover: WASD/setas ou botoes | C: embarcar | R: reiniciar | 1/2/3: nivel | G: ranking | ESC/Voltar: menu";
+        this.hudStatus = "Resgate a tripulacao e volte a base. Cuidado com asteroides e alienigenas!";
 
         gerador.gerarElementos(missao, radius, dificuldade);
 
@@ -134,25 +127,21 @@ public class GameScreen extends ScreenAdapter {
                 -radius,
                 radius
         );
+
+        efeitos.limpar();
+        naveVisual.teleportar(0, 0);
+        rotacaoNave = 0f;
+        inimigosVisuais.clear();
+        for (Inimigo i : missao.getInimigos()) {
+            inimigosVisuais.put(i, new PosicaoSuave(i.getX(), i.getY(), VELOCIDADE_ANIMACAO));
+        }
     }
 
     private static char nivelDoBotao(Dificuldade d) {
         return d == Dificuldade.FACIL ? '1' : (d == Dificuldade.MEDIO ? '2' : '3');
     }
 
-    private void desenharBotoes() {
-        for (MapeadorToque.Botao b : MapeadorToque.botoes()) {
-            boolean atual = b.comando() == nivelDoBotao(dificuldade)
-                    || (b.comando() == 'g' && mostrarRanking);
-            batch.setColor(atual ? Color.GOLD : Color.WHITE);
-            batch.setColor(batch.getColor().r, batch.getColor().g, batch.getColor().b, atual ? 0.55f : 0.30f);
-            batch.draw(tileTex, b.x(), b.y(), b.largura(), b.altura());
-            batch.setColor(Color.WHITE);
-            font.setColor(atual ? Color.GOLD : Color.WHITE);
-            float tx = b.largura() > 100f ? b.x() + 14f : b.x() + b.largura() / 2f - 6f;
-            font.draw(batch, b.rotulo(), tx, b.y() + b.altura() / 2f + 8f);
-        }
-    }
+    // ------------------------------------------------------------------ entrada
 
     private void handleInput() {
         char acao = acoes.proximaAcao();
@@ -193,20 +182,23 @@ public class GameScreen extends ScreenAdapter {
 
         if (resultado == Partida.ResultadoComando.ABORTOU) {
             hudStatus = MensagensPartida.abortada();
+            sons.derrota();
             return;
         }
 
+        Nave nave = missao.getNave();
         switch (resultado) {
             case MOVIMENTOU:
+                rotacaoNave = SpritesDoJogo.rotacaoNave(comando);
                 hudStatus = MensagensPartida.movimento();
                 sons.movimento();
                 break;
 
             case PASSAGEIRO_RESGATADO:
-                Passageiro passageiro = missao.getNave().getPassageiros()
-                        .get(missao.getNave().getPassageiros().size() - 1);
-
+                Passageiro passageiro = nave.getPassageiros().get(nave.getPassageiros().size() - 1);
                 hudStatus = MensagensPartida.resgate(passageiro);
+                efeitos.texto(nave.getX(), nave.getY(), "+" + passageiro.getPontuacao());
+                efeitos.brilho(nave.getX(), nave.getY());
                 sons.resgate();
                 break;
 
@@ -226,47 +218,26 @@ public class GameScreen extends ScreenAdapter {
 
         if (partida.getVidas() < vidasAntes) {
             hudStatus = MensagensPartida.colisao(partida.getVidas());
+            efeitos.explosao(nave.getX(), nave.getY());
             sons.colisao();
         }
 
         if (partida.isVitoria()) {
             hudStatus = MensagensPartida.vitoria();
+            efeitos.brilho(0, 0);
             sons.vitoria();
         } else if (partida.isEncerrada()) {
             hudStatus = MensagensPartida.derrota();
             sons.derrota();
         } else if (missao.todosEmbarcados()) {
             hudStatus = MensagensPartida.voltarABase();
+        } else if (missao.passageiroNaPosicao() != null && resultado == Partida.ResultadoComando.MOVIMENTOU
+                && partida.getVidas() == vidasAntes) {
+            hudStatus = MensagensPartida.dicaEmbarque(missao.passageiroNaPosicao());
         }
     }
 
-    private void desenharRanking() {
-        float x = 560f;
-        float y = viewport.getWorldHeight() - 90f;
-        font.setColor(Color.GOLD);
-        font.draw(batch, "RANKING LOCAL (Top 5)", x, y);
-        font.setColor(Color.WHITE);
-        int pos = 1;
-        for (Ranking.Resultado r : game.getRanking().getResultados()) {
-            y -= 22f;
-            font.draw(batch, pos++ + ". " + r.piloto() + " - " + r.pontuacao(), x, y);
-        }
-        y -= 34f;
-        font.setColor(Color.GOLD);
-        font.draw(batch, "RANKING GLOBAL (Top 5)", x, y);
-        font.setColor(Color.WHITE);
-        if (rankingGlobal.entradas() != null) {
-            for (RankingEntry e : rankingGlobal.entradas()) {
-                y -= 22f;
-                font.draw(batch, e.position() + ". " + e.username() + " - " + e.bestScore(), x, y);
-            }
-        }
-        if (!rankingGlobal.status().isEmpty()) {
-            y -= 22f;
-            font.setColor(Color.LIGHT_GRAY);
-            font.draw(batch, rankingGlobal.status(), x, y);
-        }
-    }
+    // ------------------------------------------------------------------ ciclo de vida
 
     @Override
     public void render(float delta) {
@@ -281,87 +252,339 @@ public class GameScreen extends ScreenAdapter {
             if (mostrarRanking) rankingGlobal.carregar(RANKING_TOP);
         });
 
-        Gdx.gl.glClearColor(0.05f, 0.07f, 0.13f, 1f);
+        atualizarAnimacoes(delta);
+
+        Gdx.gl.glClearColor(0.04f, 0.02f, 0.07f, 1f);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
 
         viewport.apply();
+        float tremor = efeitos.intensidadeTremor() * 7f;
+        camera.position.set(LARGURA_MUNDO / 2f + MathUtils.random(-tremor, tremor),
+                ALTURA_MUNDO / 2f + MathUtils.random(-tremor, tremor), 0f);
+        camera.update();
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
 
-        float startX = (viewport.getWorldWidth() - (radius * 2 + 1) * TILE_SIZE) / 2f;
-        float startY = (viewport.getWorldHeight() - (radius * 2 + 1) * TILE_SIZE) / 2f - 16f;
-
-        for (int gx = -radius; gx <= radius; gx++) {
-            for (int gy = -radius; gy <= radius; gy++) {
-                float px = startX + (gx + radius) * TILE_SIZE;
-                float py = startY + (radius - gy) * TILE_SIZE;
-
-                batch.draw(tileTex, px, py, TILE_SIZE - 3, TILE_SIZE - 3);
-
-                if (gx == 0 && gy == 0) {
-                    batch.draw(padTex, px, py, TILE_SIZE - 3, TILE_SIZE - 3);
-                }
-            }
-        }
-
-        for (Asteroide a : missao.getAsteroides()) {
-            drawObj(a.getX(), a.getY(), startX, startY, astTex);
-        }
-
-        for (Passageiro p : missao.getPassageiros()) {
-            drawObj(p.getX(), p.getY(), startX, startY, paxTex);
-        }
-
-        for (Inimigo i : missao.getInimigos()) {
-            drawObj(i.getX(), i.getY(), startX, startY, texturasInimigo.get(i.getTipo()));
-        }
-
-        Nave nave = missao.getNave();
-        drawObj(nave.getX(), nave.getY(), startX, startY, shipTex);
-
-        font.setColor(Color.WHITE);
-        font.draw(batch, String.format(
-                "Dif: %s | Pts: %d | Vidas: %d | A bordo: %d/%d | Restantes: %d",
-                dificuldade,
-                partida.getPontuacao(),
-                partida.getVidas(),
-                nave.getPassageiros().size(),
-                nave.getCapacidade(),
-                missao.getPassageiros().size()
-        ), 20f, viewport.getWorldHeight() - 20f);
-
-        font.setColor(Color.LIGHT_GRAY);
-        font.draw(batch,
-                "Azul=Nave | Amarelo=Tripulacao | Cinza=Asteroide | Inimigos: Vermelho=comum Roxo=patrulha Rosa=persegue",
-                20f, viewport.getWorldHeight() - 46f);
-
-        font.setColor(Color.CYAN);
-        font.draw(batch,
-                game.getSession().isLoggedIn()
-                        ? "Jogador: " + game.getSession().username()
-                        : "Modo convidado",
-                20f, viewport.getWorldHeight() - 72f);
-
-        font.setColor(Color.GOLD);
-        font.draw(batch, hudStatus, 20f, 28f);
-
-        if (!envio.status().isEmpty()) {
-            font.setColor(Color.CYAN);
-            font.draw(batch, envio.status(), 20f, 54f);
-        }
-
+        batch.draw(rv.fundo(), 0, 0, LARGURA_MUNDO, ALTURA_MUNDO);
+        desenharTabuleiro();
+        desenharElementos();
+        desenharEfeitos();
+        desenharHud();
+        desenharLegenda();
         if (game.getPlataforma().usaBotoesVirtuais()) desenharBotoes();
-        if (mostrarRanking) desenharRanking();
+        if (mostrarRanking) {
+            desenharRanking();
+        } else if (partida.isEncerrada()) {
+            desenharFimDePartida();
+        }
 
         batch.end();
     }
 
-    private void drawObj(int gx, int gy, float startX, float startY, Texture tex) {
-        batch.draw(tex,
-                startX + (gx + radius) * TILE_SIZE + 5f,
-                startY + (radius - gy) * TILE_SIZE + 5f,
-                TILE_SIZE - 13f,
-                TILE_SIZE - 13f);
+    private void atualizarAnimacoes(float delta) {
+        tempo += delta;
+        efeitos.atualizar(delta);
+        Nave nave = missao.getNave();
+        naveVisual.irPara(nave.getX(), nave.getY());
+        naveVisual.atualizar(delta);
+        for (Inimigo i : missao.getInimigos()) {
+            PosicaoSuave p = inimigosVisuais.get(i);
+            p.irPara(i.getX(), i.getY());
+            p.atualizar(delta);
+        }
+    }
+
+    // ------------------------------------------------------------------ desenho do tabuleiro
+
+    private float inicioX() {
+        return (LARGURA_MUNDO - (radius * 2 + 1) * TILE_SIZE) / 2f;
+    }
+
+    /** Canto inferior esquerdo da casa (gx, gy) em coordenadas do mundo; aceita posicoes fracionarias. */
+    private float telaX(float gx) {
+        return inicioX() + (gx + radius) * TILE_SIZE;
+    }
+
+    private float telaY(float gy) {
+        return BASE_Y_TABULEIRO + (radius - gy) * TILE_SIZE;
+    }
+
+    private void desenharTabuleiro() {
+        float lado = (radius * 2 + 1) * TILE_SIZE;
+        retangulo(inicioX() - 6f, BASE_Y_TABULEIRO - 6f, lado + 12f, lado + 12f, BORDA, 0.9f);
+        retangulo(inicioX() - 3f, BASE_Y_TABULEIRO - 3f, lado + 6f, lado + 6f, Color.BLACK, 0.8f);
+
+        for (int gx = -radius; gx <= radius; gx++) {
+            for (int gy = -radius; gy <= radius; gy++) {
+                int v = SpritesDoJogo.variacaoTerreno(gx, gy, RecursosVisuais.VARIACOES_TERRENO);
+                batch.draw(rv.terreno(v), telaX(gx), telaY(gy), TILE_SIZE, TILE_SIZE);
+            }
+        }
+
+        // Base de pouso: pulsa em verde quando todos ja estao a bordo.
+        if (missao.todosEmbarcados() && !partida.isEncerrada()) {
+            float a = 0.35f + 0.25f * MathUtils.sin(tempo * 6f);
+            retangulo(telaX(0), telaY(0), TILE_SIZE, TILE_SIZE, Color.GREEN, a);
+        }
+        desenharSprite(SpriteMarte.BASE, 0, 0, 0f, 0f);
+    }
+
+    private void desenharElementos() {
+        for (Asteroide a : missao.getAsteroides()) {
+            float giro = tempo * 25f + (a.getX() * 37 + a.getY() * 11);
+            desenharSprite(SpriteMarte.ASTEROIDE, a.getX(), a.getY(), giro, 0f);
+        }
+
+        for (Passageiro p : missao.getPassageiros()) {
+            float pulo = Math.abs(MathUtils.sin(tempo * 4f + p.getX() + p.getY() * 2)) * 4f;
+            desenharSprite(SpritesDoJogo.passageiro(p), p.getX(), p.getY(), 0f, pulo);
+        }
+
+        for (Inimigo i : missao.getInimigos()) {
+            PosicaoSuave pos = inimigosVisuais.get(i);
+            float flutua = MathUtils.sin(tempo * 3f + pos.x()) * 3f;
+            desenharSprite(SpritesDoJogo.inimigo(i.getTipo()), pos.x(), pos.y(), 0f, flutua);
+        }
+
+        // Nave: aponta para o ultimo movimento e o propulsor pisca (mais rapido em movimento).
+        float freq = naveVisual.emMovimento() ? 18f : 7f;
+        SpriteMarte chama = ((int) (tempo * freq)) % 2 == 0 ? SpriteMarte.CHAMA_A : SpriteMarte.CHAMA_B;
+        boolean piscando = efeitos.intensidadeTremor() > 0 && ((int) (tempo * 20f)) % 2 == 0;
+        if (!piscando) {
+            desenharSprite(chama, naveVisual.x(), naveVisual.y(), rotacaoNave, 0f);
+            desenharSprite(SpriteMarte.NAVE, naveVisual.x(), naveVisual.y(), rotacaoNave, 0f);
+        }
+
+        // Indicador "C" quando a nave esta sobre um passageiro.
+        if (!partida.isEncerrada() && missao.passageiroNaPosicao() != null && !naveVisual.emMovimento()) {
+            BitmapFont f = rv.fonte();
+            float a = 0.6f + 0.4f * MathUtils.sin(tempo * 8f);
+            f.setColor(1f, 0.85f, 0.2f, a);
+            f.draw(batch, "C!", telaX(naveVisual.x()) + TILE_SIZE - 16f, telaY(naveVisual.y()) + TILE_SIZE + 6f);
+        }
+    }
+
+    private void desenharSprite(SpriteMarte s, float gx, float gy, float rotacao, float deslocY) {
+        float margem = (TILE_SIZE - SPRITE_SIZE) / 2f;
+        TextureRegion r = rv.regiao(s);
+        batch.draw(r, telaX(gx) + margem, telaY(gy) + margem + deslocY,
+                SPRITE_SIZE / 2f, SPRITE_SIZE / 2f, SPRITE_SIZE, SPRITE_SIZE, 1f, 1f, rotacao);
+    }
+
+    private void desenharEfeitos() {
+        float meio = TILE_SIZE / 2f;
+        for (EfeitosVisuais.Efeito e : efeitos.ativos()) {
+            float cx = telaX(e.x()) + meio;
+            float cy = telaY(e.y()) + meio;
+            float t = e.progresso();
+            switch (e.tipo()) {
+                case TEXTO: {
+                    BitmapFont f = rv.fonte();
+                    f.setColor(1f, 0.85f, 0.2f, 1f - t);
+                    f.draw(batch, e.texto(), cx - 12f, cy + 26f + t * 34f);
+                    break;
+                }
+                case EXPLOSAO:
+                    for (int k = 0; k < 14; k++) {
+                        float ang = k * MathUtils.PI2 / 14f;
+                        float dist = 6f + t * 34f;
+                        float tam = 7f * (1f - t) + 2f;
+                        batch.setColor(1f, 0.55f - 0.4f * t, 0.1f, 1f - t);
+                        batch.draw(rv.pixel(), cx + MathUtils.cos(ang) * dist - tam / 2f,
+                                cy + MathUtils.sin(ang) * dist - tam / 2f, tam, tam);
+                    }
+                    break;
+                case BRILHO:
+                    for (int k = 0; k < 10; k++) {
+                        float ang = k * MathUtils.PI2 / 10f + t * 2f;
+                        float dist = 10f + t * 22f;
+                        batch.setColor(0.6f, 1f, 0.6f, 1f - t);
+                        batch.draw(rv.pixel(), cx + MathUtils.cos(ang) * dist - 2f,
+                                cy + MathUtils.sin(ang) * dist - 2f, 4f, 4f);
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }
+        batch.setColor(Color.WHITE);
+    }
+
+    // ------------------------------------------------------------------ HUD e paineis
+
+    private void desenharHud() {
+        retangulo(10f, 570f, LARGURA_MUNDO - 20f, 64f, PAINEL, 1f);
+        retangulo(10f, 570f, LARGURA_MUNDO - 20f, 2f, BORDA, 1f);
+
+        BitmapFont f = rv.fonte();
+        f.setColor(LARANJA);
+        f.draw(batch, "MISSAO MARTE", 22f, 625f);
+        f.setColor(Color.WHITE);
+        f.draw(batch, "Nivel: " + dificuldade, 200f, 625f);
+        f.setColor(Color.CYAN);
+        f.draw(batch, game.getSession().isLoggedIn()
+                ? "Piloto: " + game.getSession().username()
+                : "Piloto: convidado", 360f, 625f);
+
+        f.setColor(Color.GOLD);
+        f.draw(batch, "Pontos: " + partida.getPontuacao(), 22f, 597f);
+        f.setColor(Color.LIGHT_GRAY);
+        f.draw(batch, "Movimentos: " + partida.getMovimentos(), 200f, 597f);
+
+        // Vidas em coracoes.
+        f.setColor(Color.WHITE);
+        f.draw(batch, "Vidas", 600f, 625f);
+        Texture coracao = rv.sprite(SpriteMarte.CORACAO);
+        for (int i = 0; i < 3; i++) {
+            batch.setColor(i < partida.getVidas() ? Color.WHITE : new Color(0.25f, 0.25f, 0.25f, 0.8f));
+            batch.draw(coracao, 600f + i * 26f, 578f, 21f, 18f);
+        }
+        batch.setColor(Color.WHITE);
+
+        // Passageiros a bordo em compartimentos.
+        Nave nave = missao.getNave();
+        f.setColor(Color.WHITE);
+        f.draw(batch, "A bordo " + nave.getPassageiros().size() + "/" + nave.getCapacidade()
+                + "   Restantes: " + missao.getPassageiros().size(), 700f, 625f);
+        List<Passageiro> bordo = nave.getPassageiros();
+        for (int i = 0; i < nave.getCapacidade(); i++) {
+            float x = 700f + i * 30f;
+            retangulo(x, 576f, 26f, 26f, Color.BLACK, 0.6f);
+            retangulo(x, 576f, 26f, 1f, BORDA, 1f);
+            if (i < bordo.size()) {
+                batch.draw(rv.sprite(SpritesDoJogo.passageiro(bordo.get(i))), x + 1f, 577f, 24f, 24f);
+            }
+        }
+
+        // Mensagem de status, embaixo.
+        f.setColor(Color.GOLD);
+        f.draw(batch, hudStatus, 20f, 30f);
+    }
+
+    private void desenharLegenda() {
+        retangulo(10f, 356f, 200f, 206f, PAINEL, 1f);
+        BitmapFont f = rv.fontePequena();
+        float y = 552f;
+        f.setColor(LARANJA);
+        f.draw(batch, "TRIPULACAO", 20f, y);
+        y = linhaLegenda(SpriteMarte.ASTRONAUTA, "Astronauta  +20", y);
+        y = linhaLegenda(SpriteMarte.ENGENHEIRO, "Engenheiro  +15", y);
+        y = linhaLegenda(SpriteMarte.PROFESSOR, "Professor   +10", y);
+        y -= 26f;
+        f.setColor(LARANJA);
+        f.draw(batch, "PERIGOS (-1 vida)", 20f, y);
+        y = linhaLegenda(SpriteMarte.ASTEROIDE, "Asteroide", y);
+        for (TipoInimigo t : TipoInimigo.values()) {
+            y = linhaLegenda(SpritesDoJogo.inimigo(t), SpritesDoJogo.nomeInimigo(t), y);
+        }
+    }
+
+    private float linhaLegenda(SpriteMarte s, String texto, float y) {
+        float novaY = y - 22f;
+        batch.draw(rv.sprite(s), 20f, novaY - 16f, 20f, 20f);
+        BitmapFont f = rv.fontePequena();
+        f.setColor(Color.WHITE);
+        f.draw(batch, texto, 46f, novaY);
+        return novaY;
+    }
+
+    private void desenharBotoes() {
+        BitmapFont f = rv.fonte();
+        for (MapeadorToque.Botao b : MapeadorToque.botoes()) {
+            boolean atual = b.comando() == nivelDoBotao(dificuldade)
+                    || (b.comando() == 'g' && mostrarRanking);
+            retangulo(b.x(), b.y(), b.largura(), b.altura(), atual ? BORDA : PAINEL, atual ? 0.85f : 1f);
+            retangulo(b.x(), b.y(), b.largura(), 2f, BORDA, 1f);
+            retangulo(b.x(), b.y() + b.altura() - 2f, b.largura(), 2f, BORDA, 1f);
+            retangulo(b.x(), b.y(), 2f, b.altura(), BORDA, 1f);
+            retangulo(b.x() + b.largura() - 2f, b.y(), 2f, b.altura(), BORDA, 1f);
+            f.setColor(atual ? Color.WHITE : Color.valueOf("ffd2b0"));
+            layout.setText(f, b.rotulo());
+            float tx = b.largura() > 100f ? b.x() + 14f : b.x() + (b.largura() - layout.width) / 2f;
+            f.draw(batch, b.rotulo(), tx, b.y() + (b.altura() + layout.height) / 2f);
+        }
+    }
+
+    private void desenharRanking() {
+        float x = 250f;
+        float y = 110f;
+        float w = 460f;
+        float h = 420f;
+        painel(x, y, w, h);
+        BitmapFont f = rv.fonte();
+        float ty = y + h - 24f;
+        f.setColor(LARANJA);
+        f.draw(batch, "RANKING LOCAL (Top 5)", x + 24f, ty);
+        f.setColor(Color.WHITE);
+        int pos = 1;
+        for (Ranking.Resultado r : game.getRanking().getResultados()) {
+            if (pos > RANKING_TOP) break;
+            ty -= 24f;
+            f.draw(batch, pos++ + ". " + r.piloto() + " - " + r.pontuacao(), x + 36f, ty);
+        }
+        ty -= 40f;
+        f.setColor(LARANJA);
+        f.draw(batch, "RANKING GLOBAL (Top 5)", x + 24f, ty);
+        f.setColor(Color.WHITE);
+        if (rankingGlobal.entradas() != null) {
+            for (RankingEntry e : rankingGlobal.entradas()) {
+                ty -= 24f;
+                f.draw(batch, e.position() + ". " + e.username() + " - " + e.bestScore(), x + 36f, ty);
+            }
+        }
+        if (!rankingGlobal.status().isEmpty()) {
+            ty -= 24f;
+            f.setColor(Color.LIGHT_GRAY);
+            f.draw(batch, rankingGlobal.status(), x + 36f, ty);
+        }
+        f.setColor(Color.GRAY);
+        f.draw(batch, "G: fechar", x + 24f, y + 28f);
+    }
+
+    private void desenharFimDePartida() {
+        float x = 250f;
+        float y = 190f;
+        float w = 460f;
+        float h = 270f;
+        painel(x, y, w, h);
+
+        BitmapFont grande = rv.fonteGrande();
+        String titulo = MensagensPartida.tituloFim(partida);
+        grande.setColor(partida.isVitoria() ? Color.valueOf("7CFC9A") : Color.valueOf("ff6b5a"));
+        layout.setText(grande, titulo);
+        grande.draw(batch, titulo, x + (w - layout.width) / 2f, y + h - 28f);
+
+        SpriteMarte figura = partida.isVitoria() ? SpriteMarte.NAVE
+                : (partida.isAbortada() ? SpriteMarte.ASTRONAUTA : SpriteMarte.ALIENIGENA);
+        batch.draw(rv.sprite(figura), x + w / 2f - 24f, y + 108f, 48f, 48f);
+
+        BitmapFont f = rv.fonte();
+        String resumo = MensagensPartida.resumoFim(partida, missao.getNave().getPassageiros().size());
+        f.setColor(Color.WHITE);
+        layout.setText(f, resumo);
+        f.draw(batch, resumo, x + (w - layout.width) / 2f, y + 96f);
+
+        if (!envio.status().isEmpty()) {
+            f.setColor(Color.CYAN);
+            layout.setText(f, envio.status());
+            f.draw(batch, envio.status(), x + (w - layout.width) / 2f, y + 68f);
+        }
+        String dica = "R: nova missao   1/2/3: nivel   G: ranking";
+        f.setColor(Color.GOLD);
+        layout.setText(f, dica);
+        f.draw(batch, dica, x + (w - layout.width) / 2f, y + 36f);
+    }
+
+    private void painel(float x, float y, float w, float h) {
+        retangulo(0f, 0f, LARGURA_MUNDO, ALTURA_MUNDO, Color.BLACK, 0.45f);
+        retangulo(x - 3f, y - 3f, w + 6f, h + 6f, BORDA, 1f);
+        retangulo(x, y, w, h, new Color(0.07f, 0.04f, 0.11f, 1f), 0.96f);
+    }
+
+    private void retangulo(float x, float y, float w, float h, Color cor, float alfa) {
+        batch.setColor(cor.r, cor.g, cor.b, cor.a * alfa);
+        batch.draw(rv.pixel(), x, y, w, h);
+        batch.setColor(Color.WHITE);
     }
 
     @Override
@@ -371,17 +594,8 @@ public class GameScreen extends ScreenAdapter {
 
     @Override
     public void dispose() {
+        // Texturas e fontes sao compartilhadas (RecursosVisuais) e liberadas pelo MissaoMarteGame.
         batch.dispose();
-        font.dispose();
-        tileTex.dispose();
-        padTex.dispose();
-        patrolTex.dispose();
-        chaserTex.dispose();
-        shipTex.dispose();
-        paxTex.dispose();
-        astTex.dispose();
-        enemyTex.dispose();
-
         sons.dispose();
     }
 }

@@ -31,6 +31,7 @@ public class Partida {
     private int movimentos;
     private boolean encerrada;
     private boolean vitoria;
+    private boolean abortada;
 
     public Partida(
             Missao missao,
@@ -100,6 +101,7 @@ public class Partida {
 
             case 'q':
                 encerrada = true;
+                abortada = true;
                 return ResultadoComando.ABORTOU;
 
             default:
@@ -144,6 +146,11 @@ public class Partida {
 
     public boolean isVitoria() {
         return vitoria;
+    }
+
+    /** Verdadeiro se o jogador encerrou a missao com 'q' (nem vitoria nem derrota). */
+    public boolean isAbortada() {
+        return abortada;
     }
 
     public long getDuracaoSegundos() {
