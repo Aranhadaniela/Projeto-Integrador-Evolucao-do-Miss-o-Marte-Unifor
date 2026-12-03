@@ -21,6 +21,15 @@ import java.nio.file.Path;
  */
 public class MissaoMarteGame extends Game {
 
+    /** Resultado de trocar o endereco do servidor pela tela inicial. */
+    public enum TrocaDeServidor {
+        /** Endereco valido e gravado: vale tambem nas proximas vezes que o jogo abrir. */
+        SALVO,
+        /** Endereco valido, mas o arquivo nao pode ser gravado: vale so ate fechar o jogo. */
+        SO_NESTA_SESSAO,
+        INVALIDO
+    }
+
     private final Plataforma plataforma;
     private Session session;
     private MarteApi api;
@@ -56,7 +65,7 @@ public class MissaoMarteGame extends Game {
 
     /** Entra no jogo, como convidado ou com a sessao ja iniciada. */
     public void iniciarJogo() {
-        trocarTela(new GameScreen(this, Dificuldade.MEDIO, 5));
+        trocarTela(new GameScreen(this, Dificuldade.MEDIO));
     }
 
     /** Encerra a sessao (se houver) e volta para a tela de login. */
@@ -67,21 +76,24 @@ public class MissaoMarteGame extends Game {
 
     /**
      * Troca o endereco do servidor pela tela inicial (sem recompilar nem usar adb): grava em
-     * marte-client.properties e recria a API. Devolve false se o endereco for invalido.
+     * marte-client.properties e recria a API. Se a gravacao falhar, o endereco vale so nesta execucao
+     * e o resultado diz isso, para a tela nao afirmar que salvou.
      */
-    public boolean trocarServidor(String digitado) {
+    public TrocaDeServidor trocarServidor(String digitado) {
         String url = ConfigServidor.normalizarUrl(digitado);
-        if (url == null) return false;
+        if (url == null) return TrocaDeServidor.INVALIDO;
+        TrocaDeServidor resultado = TrocaDeServidor.SALVO;
         try {
             ConfigServidor.salvarUrl(plataforma.diretorioBase().resolve("marte-client.properties"), url);
         } catch (IOException e) {
             Gdx.app.error("MissaoMarte", "Nao foi possivel salvar o endereco do servidor", e);
+            resultado = TrocaDeServidor.SO_NESTA_SESSAO;
         }
         api.logout();
         this.urlServidor = url;
         this.api = new HttpMarteApi(url, session);
         this.publicador = new PublicadorDePartida(ranking, api, session);
-        return true;
+        return resultado;
     }
 
     private void trocarTela(Screen nova) {
