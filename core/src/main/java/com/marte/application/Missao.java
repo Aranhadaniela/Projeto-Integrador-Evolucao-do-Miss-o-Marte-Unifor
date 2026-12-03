@@ -76,8 +76,23 @@ public class Missao {
             int maxY) {
 
         for (Inimigo inimigo : inimigos) {
-            inimigo.mover(nave, random, minX, maxX, minY, maxY);
+            int[] destino = inimigo.proximaPosicao(nave, random, minX, maxX, minY, maxY);
+            if (!outroInimigoEm(inimigo, destino[0], destino[1])) {
+                inimigo.irPara(destino[0], destino[1]);
+            }
         }
+    }
+
+    /**
+     * Dois inimigos nunca dividem a mesma casa: se o destino ja esta ocupado por outro, este espera
+     * o turno. Sem isso, dois perseguidores que se encontram passam a andar juntos e um "some" embaixo
+     * do outro.
+     */
+    private boolean outroInimigoEm(Inimigo quem, int x, int y) {
+        for (Inimigo outro : inimigos) {
+            if (outro != quem && outro.ocupa(x, y)) return true;
+        }
+        return false;
     }
 
     public Passageiro passageiroNaPosicao() {

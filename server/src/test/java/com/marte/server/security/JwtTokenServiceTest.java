@@ -67,4 +67,14 @@ class JwtTokenServiceTest {
         assertThrows(IllegalStateException.class, () -> new JwtTokenService("curto", Duration.ofMinutes(1), clock));
         assertThrows(IllegalStateException.class, () -> new JwtTokenService(null, Duration.ofMinutes(1), clock));
     }
+
+    @Test
+    void semSegredoConfiguradoGeraUmAleatorioEFunciona() {
+        JwtTokenService semSegredo = new JwtTokenService(new TokenProperties("", 10), clock);
+        String token = semSegredo.issue(7L, "ana");
+        assertEquals("ana", semSegredo.validate(token).orElseThrow().username());
+        assertTrue(service.validate(token).isEmpty(), "outro segredo nao valida");
+        assertNotEquals(JwtTokenService.segredoOuAleatorio(null), JwtTokenService.segredoOuAleatorio(" "));
+        assertEquals("configurado", JwtTokenService.segredoOuAleatorio("configurado"));
+    }
 }

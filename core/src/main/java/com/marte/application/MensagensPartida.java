@@ -15,6 +15,15 @@ public final class MensagensPartida {
         return "Colisao! Vidas restantes: " + vidas;
     }
 
+    /** Atingido por um disparo; mostra os coracoes restantes, com meio coracao. */
+    public static String atingido(int meiasVidas) {
+        return "Atingido por um disparo! Vida: " + coracoes(meiasVidas) + " coracoes";
+    }
+
+    static String coracoes(int meiasVidas) {
+        return (meiasVidas / 2) + (meiasVidas % 2 == 1 ? ",5" : "");
+    }
+
     public static String movimento() { return "Nave em movimento."; }
     public static String semPassageiro() { return "Nao existe passageiro nesta posicao."; }
     public static String naveCheia() { return "A nave esta cheia!"; }

@@ -7,10 +7,15 @@ import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.Base64;
 import java.util.Date;
 import java.util.Optional;
 
@@ -22,9 +27,24 @@ public class JwtTokenService implements TokenService {
     private final Duration ttl;
     private final Clock clock;
 
+    private static final Logger LOG = LoggerFactory.getLogger(JwtTokenService.class);
+
     @Autowired
     public JwtTokenService(TokenProperties props, Clock clock) {
-        this(props.secret(), props.ttl(), clock);
+        this(segredoOuAleatorio(props.secret()), props.ttl(), clock);
+    }
+
+    /**
+     * Sem MARTE_TOKEN_SECRET (desenvolvimento), gera um segredo aleatorio so para esta execucao, para o
+     * servidor subir sem configuracao. O segredo nunca e registrado no log.
+     */
+    static String segredoOuAleatorio(String configurado) {
+        if (configurado != null && !configurado.isBlank()) return configurado;
+        LOG.warn("MARTE_TOKEN_SECRET nao definido: usando um segredo aleatorio desta execucao "
+                + "(logins deixam de valer ao reiniciar). Defina a variavel em producao.");
+        byte[] bytes = new byte[48];
+        new SecureRandom().nextBytes(bytes);
+        return Base64.getEncoder().encodeToString(bytes);
     }
 
     public JwtTokenService(String secret, Duration ttl, Clock clock) {

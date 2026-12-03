@@ -31,15 +31,17 @@ class RankingGlobalTest {
     }
 
     @Test
-    void convidadoNaoChamaOServidor() {
+    void convidadoTambemVeORankingGlobal() {
         Api api = new Api();
         RankingGlobal r = new RankingGlobal(api, new Session(), Runnable::run);
 
         r.carregar(5);
+        api.resposta.complete(List.of(new RankingEntry(1, "ana", 90)));
 
-        assertEquals(0, api.chamadas);
-        assertNull(r.entradas());
-        assertEquals("Ranking global: entre com uma conta.", r.status());
+        assertEquals(1, api.chamadas);
+        assertEquals(1, r.entradas().size());
+        assertEquals("Para aparecer aqui, entre com uma conta (MENU).", r.dicaParaConvidado());
+        assertEquals("", new RankingGlobal(api, logada(), Runnable::run).dicaParaConvidado());
     }
 
     @Test
@@ -64,6 +66,6 @@ class RankingGlobalTest {
         api.resposta.completeExceptionally(new ApiClientException(0, "x"));
 
         assertNull(r.entradas());
-        assertEquals("Ranking global indisponivel.", r.status());
+        assertEquals("Ranking global indisponivel (servidor desligado?).", r.status());
     }
 }

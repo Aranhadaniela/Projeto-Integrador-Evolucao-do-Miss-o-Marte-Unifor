@@ -16,19 +16,18 @@ Não é preciso instalar Gradle: use o wrapper (`./gradlew`). O banco é H2 embu
 
 ```bash
 cd server
-export MARTE_TOKEN_SECRET="$(openssl rand -base64 48)"   # obrigatória; gere a sua, mín. 32 caracteres
 ./gradlew bootRun
 ```
 
-Verificação: `curl http://localhost:8080/actuator/health` deve responder `{"status":"UP"}`.
+Verificação: `curl http://localhost:8080/actuator/health` deve responder `{"status":"UP"}`. A tela inicial do jogo também mostra **online/offline**.
 
-Sem `MARTE_TOKEN_SECRET` o servidor se recusa a subir (de propósito: o segredo nunca fica no código).
+Desde a Sprint 5 não é preciso configurar nada para testar: sem `MARTE_TOKEN_SECRET` o servidor gera um segredo aleatório ao subir e avisa no log (os logins deixam de valer quando ele reinicia; as contas e o ranking continuam no banco). Em produção, defina a variável (mín. 32 caracteres; `openssl rand -base64 48`). O segredo nunca fica no código.
 
 ### Variáveis de ambiente
 
 | Variável | Obrigatória | Padrão | Uso |
 |---|---|---|---|
-| `MARTE_TOKEN_SECRET` | **sim** | — | chave de assinatura do token |
+| `MARTE_TOKEN_SECRET` | em produção | aleatório a cada execução | chave de assinatura do token |
 | `MARTE_PORT` | não | `8080` | porta HTTP |
 | `MARTE_H2_PATH` | não | `./data/marte` | caminho do arquivo H2 (sem extensão) |
 | `MARTE_DB_URL` | não | `jdbc:h2:file:${MARTE_H2_PATH}` | URL JDBC completa (sobrepõe a anterior) |
@@ -49,7 +48,7 @@ Os dados (usuários e partidas) ficam em `<MARTE_H2_PATH>.mv.db`. Backup: pare o
 ```bash
 curl -s -X POST localhost:8080/api/auth/register -H 'Content-Type: application/json' \
      -d '{"username":"ana_01","password":"senha-forte-1"}'          # devolve {"token": "..."}
-curl -s localhost:8080/api/ranking -H "Authorization: Bearer <token>"
+curl -s localhost:8080/api/ranking                                  # público
 ```
 
 Regras de entrada: usuário 3–20 caracteres (letras, números, `_`); senha 8–72 caracteres.
@@ -64,22 +63,22 @@ Regras de entrada: usuário 3–20 caracteres (letras, números, `_`); senha 8�
 Endereço do servidor (sem recompilar), em ordem de prioridade:
 
 1. variável de ambiente `MARTE_SERVER_URL` (ex.: `MARTE_SERVER_URL=http://192.168.0.10:8080 ./gradlew :lwjgl3:run`);
-2. arquivo `marte-client.properties` na pasta onde o jogo roda (copie de `marte-client.properties.example`; não é versionado);
+2. arquivo `marte-client.properties` na pasta onde o jogo roda (não é versionado). **O jeito mais fácil de criá-lo é pela própria tela inicial**: clique em "Servidor: ... alterar", digite o endereço e ENTER;
 3. padrão `http://localhost:8080`.
 
 ### Controles
 
 | Ação | Teclado | Toque / clique |
 |---|---|---|
-| Mover | `W A S D` ou setas | botões W/A/S/D à direita |
-| Embarcar | `C` | botão C |
-| Reiniciar | `R` | botão R |
-| Encerrar partida | `Q` | botão Q |
-| Nível Fácil/Médio/Difícil | `1` `2` `3` | botões à esquerda |
+| Mover | `W A S D` ou setas | cruz W/A/S/D no canto inferior esquerdo |
+| Embarcar | `C` | botão grande C, canto inferior direito |
+| Reiniciar | `R` | botão R, canto inferior direito |
+| Encerrar partida | `Q` | botão Q, canto inferior direito |
+| Nível Fácil/Médio/Difícil | `1` `2` `3` | botões no alto da direita |
 | Ranking global | `G` | botão "G Ranking" |
 | Voltar ao menu/login | `ESC` | botão MENU (Android: tecla Voltar) |
 
-Na tela de login: clique/toque nos campos para digitar (no desktop, digite pelo teclado; `TAB` troca de campo, `ENTER` confirma, `ESC` entra como convidado).
+Tela inicial: **JOGAR** entra direto como convidado (sem servidor, ranking local). A conta é opcional e só serve para o ranking global: preencha usuário e senha e use ENTRAR ou Criar conta; a linha "Servidor" mostra se ele está online e permite trocar o endereço. No desktop, digite pelo teclado (`TAB` troca de campo, `ENTER` confirma, `ESC` = JOGAR).
 
 ## 4. Android
 
@@ -115,14 +114,9 @@ adb shell am start -n com.marte.android/.AndroidLauncher
 | Emulador | nada a fazer: padrão `http://10.0.2.2:8080` (o `10.0.2.2` é o computador host) |
 | Celular físico | IP do computador na mesma rede Wi-Fi, ex.: `http://192.168.0.10:8080` |
 
-No Android não há variáveis de ambiente: o endereço vem do arquivo `marte-client.properties` no armazenamento do app. Num app de debug, crie-o por `adb`:
+No Android não há variáveis de ambiente. Desde a Sprint 5, **toque em "Servidor: ... alterar" na tela inicial** e digite o endereço (ex.: `192.168.0.10:8080`); ele é salvo no `marte-client.properties` do app e a tela mostra na hora se o servidor respondeu (online/offline). Não precisa mais de `adb`.
 
-```bash
-adb shell "run-as com.marte.android sh -c 'mkdir -p files && echo server.url=http://192.168.0.10:8080 > files/marte-client.properties'"
-adb shell am force-stop com.marte.android    # reinicie o app para reler o arquivo
-```
-
-Para celular físico: ative *Depuração USB*, confirme com `adb devices`, deixe o servidor rodando no computador, libere a porta no firewall (`sudo ufw allow 8080/tcp`) e use o IP da rede (`ip addr` / `ipconfig`). O tráfego é HTTP puro (`usesCleartextTraffic` ligado) porque o servidor local não tem HTTPS; para uma publicação real, use HTTPS.
+Para celular físico: computador e celular na mesma rede Wi-Fi, servidor rodando no computador, porta 8080 liberada no firewall (Linux: `sudo ufw allow 8080/tcp`; Windows: permitir o Java quando o firewall perguntar) e o IP do computador na rede (`ip addr` / `ipconfig`). O tráfego é HTTP puro (`usesCleartextTraffic` ligado) porque o servidor local não tem HTTPS; para uma publicação real, use HTTPS.
 
 ### Usando no celular
 
@@ -151,7 +145,7 @@ Relatórios HTML: `core/build/reports/tests/test/index.html` e `server/build/rep
 
 | Sintoma | Causa e solução |
 |---|---|
-| `MARTE_TOKEN_SECRET ausente ou curto demais` | defina `MARTE_TOKEN_SECRET` com 32+ caracteres |
+| `MARTE_TOKEN_SECRET ausente ou curto demais` | a variável foi definida com menos de 32 caracteres; aumente-a ou remova-a (aí o servidor gera uma) |
 | Erro do Hibernate/H2 ao subir (banco travado) | outro servidor usa o mesmo arquivo `./data/marte.mv.db`; pare-o ou use outro `MARTE_H2_PATH` |
 | `Port 8080 was already in use` | outro processo usa a porta; use `MARTE_PORT=18080` e aponte o cliente (`MARTE_SERVER_URL`) |
 | `/actuator/health` dá 404 | há um servidor antigo (de antes da Sprint 4) na porta; encerre-o (`ss -ltnp \| grep 8080`) e suba o atual |

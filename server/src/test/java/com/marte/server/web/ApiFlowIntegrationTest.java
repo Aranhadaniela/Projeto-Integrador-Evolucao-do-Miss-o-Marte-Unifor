@@ -112,12 +112,17 @@ class ApiFlowIntegrationTest {
 
     @Test
     void semTokenOuTokenInvalidoRetorna401() throws Exception {
-        for (String url : new String[]{"/api/matches/me", "/api/ranking"}) {
-            mvc.perform(get(url)).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.message").exists());
-            mvc.perform(get(url).header("Authorization", "Bearer lixo")).andExpect(status().isUnauthorized());
-        }
+        String url = "/api/matches/me";
+        mvc.perform(get(url)).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.message").exists());
+        mvc.perform(get(url).header("Authorization", "Bearer lixo")).andExpect(status().isUnauthorized());
         postJson("/api/matches", "{\"score\":1,\"durationSeconds\":1}", null).andExpect(status().isUnauthorized());
         postJson("/api/matches", "{\"score\":1,\"durationSeconds\":1}", "adulterado").andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void rankingGlobalEPublico() throws Exception {
+        mvc.perform(get("/api/ranking")).andExpect(status().isOk()).andExpect(jsonPath("$").isArray());
+        mvc.perform(get("/api/ranking?limit=101")).andExpect(status().isBadRequest());
     }
 
     @Test

@@ -85,11 +85,15 @@ No Android: login e cadastro por toque (teclado virtual) ou modo convidado; bot�
 - Verificação de tudo o que o enunciado pede nas Sprints 1–4: [`docs/VERIFICACAO-SPRINTS.md`](docs/VERIFICACAO-SPRINTS.md).
 - Relatório técnico: [`docs/RELATORIO-TECNICO.md`](docs/RELATORIO-TECNICO.md).
 
-| Ação | Teclado | Botão |
+| Ação | Teclado | Botão (clique ou toque) |
 |---|---|---|
-| Mover | `WASD` / setas | W A S D |
-| Embarcar | `C` | C |
-| Reiniciar / encerrar | `R` / `Q` | R / Q |
-| Nível | `1` `2` `3` | 1, 2, 3 |
+| Mover | `WASD` / setas | cruz W A S D, canto inferior esquerdo |
+| Embarcar | `C` | C (grande), canto inferior direito |
+| Reiniciar / encerrar | `R` / `Q` | R / Q, canto inferior direito |
+| Nível | `1` `2` `3` | 1, 2, 3 (alto da direita) |
 | Ranking | `G` | G Ranking |
-| Menu (login) | `ESC` | MENU |
+| Menu (tela inicial) | `ESC` | MENU |
+
+**Níveis:** Fácil (marciano e OVNI), Médio (+2 drones perseguidores) e Difícil (+3 naves atiradoras que disparam em tempo real; cada acerto tira meio coração — não fique parado).
+
+**Jogar sozinho ou no ranking global:** na tela inicial, **JOGAR** entra direto, sem servidor (ranking local). Para o ranking global, suba o servidor (`cd server` e `./gradlew bootRun`, sem configurar nada) e entre ou crie uma conta na mesma tela; ela mostra se o servidor está online e deixa trocar o endereço dele. Detalhes em [`docs/SPRINT5.md`](docs/SPRINT5.md).

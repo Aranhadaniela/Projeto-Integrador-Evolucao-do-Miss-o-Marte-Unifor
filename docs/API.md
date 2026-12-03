@@ -6,7 +6,7 @@ Servidor Spring Boot independente em `server/`. JSON em UTF-8. Todas as resposta
 
 | Variavel | Obrigatoria | Padrao | Descricao |
 |---|---|---|---|
-| `MARTE_TOKEN_SECRET` | **sim** | — | Chave de assinatura dos tokens, minimo 32 caracteres. O servidor nao sobe sem ela. |
+| `MARTE_TOKEN_SECRET` | em producao | aleatorio por execucao | Chave de assinatura dos tokens, minimo 32 caracteres. Sem ela (desenvolvimento), o servidor gera uma aleatoria ao subir e avisa no log; os logins deixam de valer quando ele reinicia. |
 | `MARTE_PORT` | nao | `8080` | Porta HTTP. |
 | `MARTE_DB_URL` | nao | `jdbc:h2:file:./data/marte` | URL JDBC. Trocar de banco exige so o driver e esta variavel. |
 | `MARTE_DB_USER` / `MARTE_DB_PASSWORD` | nao | `sa` / vazio | Credenciais do banco. |
@@ -18,15 +18,20 @@ Nunca coloque valores reais destas variaveis em arquivos versionados.
 
 ```bash
 cd server
+./gradlew bootRun          # desenvolvimento: segredo do token gerado automaticamente
+```
+
+Em producao (ou para os logins sobreviverem a um reinicio), defina o segredo antes:
+
+```bash
 export MARTE_TOKEN_SECRET="$(openssl rand -base64 48)"   # gere o seu; nao reutilize nem publique
-./gradlew bootRun
 ```
 
 Testes e build: `./gradlew test` e `./gradlew build` (requer Java 17).
 
 ## Autenticacao
 
-`/api/auth/*` e publico. `/api/matches/**` e `/api/ranking` exigem o cabecalho:
+`/api/auth/*`, `/api/ranking` e `/actuator/health` sao publicos (desde a Sprint 5 o ranking global pode ser visto por convidados). `/api/matches/**` exige o cabecalho:
 
 ```
 Authorization: Bearer <token>
@@ -65,9 +70,9 @@ Erros: `400`, `401`.
 Historico **somente do jogador do token**, mais recente primeiro. `limit` 1..100 (padrao 50).
 `200`: lista de objetos como o da resposta acima. Erros: `400` (limit invalido), `401`.
 
-### GET /api/ranking?limit=10  (autenticado)
+### GET /api/ranking?limit=10  (publico)
 Ranking global: melhor pontuacao de cada jogador, ordem decrescente (desempate por nome). `limit` 1..100 (padrao 10).
-`200`: `[{"position": 1, "username": "ana_01", "bestScore": 250}]`. Erros: `400`, `401`.
+`200`: `[{"position": 1, "username": "ana_01", "bestScore": 250}]`. Erros: `400`. So leitura; expoe apenas nome e melhor pontuacao.
 
 ## Fluxo completo com curl
 

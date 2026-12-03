@@ -9,13 +9,14 @@ public class Nave {
     private int x;
     private int y;
     private final int capacidade;
-    private int vidas;
+    /** Vida em metades de coracao: 3 coracoes = 6 metades. */
+    private int meiasVidas;
     private final List<Passageiro> passageiros = new ArrayList<>();
 
     public Nave(String id, int capacidade) {
         this.id = id;
         this.capacidade = capacidade;
-        this.vidas = 3;
+        this.meiasVidas = 6;
         this.x = 0;
         this.y = 0;
     }
@@ -24,7 +25,9 @@ public class Nave {
     public int getX() { return x; }
     public int getY() { return y; }
     public int getCapacidade() { return capacidade; }
-    public int getVidas() { return vidas; }
+    /** Coracoes restantes, arredondando para cima (meio coracao ainda conta como vivo). */
+    public int getVidas() { return (meiasVidas + 1) / 2; }
+    public int getMeiasVidas() { return meiasVidas; }
     public List<Passageiro> getPassageiros() { return Collections.unmodifiableList(passageiros); }
 
     public void moverComLimites(char direcao, int minX, int maxX, int minY, int maxY) {
@@ -44,7 +47,13 @@ public class Nave {
         return false;
     }
 
+    /** Colisao: perde um coracao inteiro. */
     public void perderVida() {
-        if (vidas > 0) vidas--;
+        meiasVidas = Math.max(0, meiasVidas - 2);
+    }
+
+    /** Atingida por um projetil: perde meio coracao. */
+    public void perderMeiaVida() {
+        if (meiasVidas > 0) meiasVidas--;
     }
 }

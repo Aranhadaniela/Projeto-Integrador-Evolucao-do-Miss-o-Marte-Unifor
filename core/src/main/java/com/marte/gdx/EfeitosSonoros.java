@@ -41,6 +41,7 @@ public class EfeitosSonoros {
     public void movimento() { tocar(new double[] {300}, 0.04, 0.12); }
     public void resgate()   { tocar(new double[] {660, 880, 1046}, 0.07, 0.25); }
     public void recusa()    { tocar(new double[] {220, 180}, 0.06, 0.2); }
+    public void tiro()      { tocar(new double[] {1200, 900, 600}, 0.025, 0.12); }
     public void colisao()   { ruido(0.25, 0.35); }
     public void vitoria()   { tocar(new double[] {523, 659, 784, 1046}, 0.12, 0.3); }
     public void derrota()   { tocar(new double[] {392, 330, 262, 196}, 0.14, 0.3); }

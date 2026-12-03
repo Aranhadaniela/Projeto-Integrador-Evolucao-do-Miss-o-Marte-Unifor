@@ -12,6 +12,9 @@ import java.util.Random;
 
 public class GeradorMissao {
 
+    /** Distancia (em casas, Manhattan) minima entre a base e um inimigo recem-criado. */
+    public static final int DISTANCIA_MINIMA_DA_BASE = 3;
+
     private final Random random;
 
     public GeradorMissao(Random random) {
@@ -22,8 +25,12 @@ public class GeradorMissao {
         return dificuldade.passageiros();
     }
 
-    public int quantidadePerigos(Dificuldade dificuldade) {
-        return dificuldade.perigos();
+    public int quantidadeAsteroides(Dificuldade dificuldade) {
+        return dificuldade.asteroides();
+    }
+
+    public int quantidadeInimigos(Dificuldade dificuldade) {
+        return dificuldade.inimigos();
     }
 
     public int pontuacaoInicial(Dificuldade dificuldade) {
@@ -36,7 +43,8 @@ public class GeradorMissao {
             Dificuldade dificuldade) {
 
         int totalPassageiros = quantidadePassageiros(dificuldade);
-        int perigos = quantidadePerigos(dificuldade);
+        int asteroides = quantidadeAsteroides(dificuldade);
+        int inimigos = quantidadeInimigos(dificuldade);
 
         while (missao.getPassageiros().size() < totalPassageiros) {
             int x = coordenada(raio);
@@ -63,7 +71,7 @@ public class GeradorMissao {
             }
         }
 
-        while (missao.getAsteroides().size() < perigos) {
+        while (missao.getAsteroides().size() < asteroides) {
             int x = coordenada(raio);
             int y = coordenada(raio);
 
@@ -72,11 +80,12 @@ public class GeradorMissao {
             }
         }
 
-        while (missao.getInimigos().size() < perigos) {
+        while (missao.getInimigos().size() < inimigos) {
             int x = coordenada(raio);
             int y = coordenada(raio);
 
-            if (!missao.posicaoOcupada(x, y)) {
+            // Longe da base: a partida nao comeca com um inimigo colado na nave.
+            if (!missao.posicaoOcupada(x, y) && Math.abs(x) + Math.abs(y) >= DISTANCIA_MINIMA_DA_BASE) {
                 missao.addInimigo(dificuldade.tipoInimigo(missao.getInimigos().size()).criar(x, y, -raio, raio));
             }
         }

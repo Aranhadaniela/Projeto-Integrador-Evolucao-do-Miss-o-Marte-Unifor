@@ -1,8 +1,12 @@
 
 package com.marte.application;
 
+import com.marte.domain.Inimigo;
 import com.marte.domain.Nave;
 import com.marte.domain.Passageiro;
+import com.marte.domain.Projetil;
+
+import java.util.List;
 
 import java.util.Random;
 import java.util.function.LongSupplier;
@@ -26,6 +30,7 @@ public class Partida {
     private final int maxY;
     private final LongSupplier relogioNanos;
     private final long inicio;
+    private final Artilharia artilharia;
 
     private int pontuacao;
     private int movimentos;
@@ -61,6 +66,7 @@ public class Partida {
         this.maxY = maxY;
         this.relogioNanos = relogioNanos;
         this.inicio = relogioNanos.getAsLong();
+        this.artilharia = new Artilharia(missao, minX, maxX, minY, maxY);
     }
 
     public ResultadoComando executarComando(char comando, Random random) {
@@ -146,6 +152,37 @@ public class Partida {
 
     public boolean isVitoria() {
         return vitoria;
+    }
+
+    /**
+     * Avanca o tempo real da partida (disparos das naves atiradoras). Chamado pela interface grafica a
+     * cada quadro; o console, que e por turnos, nao chama e por isso nao tem disparos.
+     */
+    public Artilharia.Eventos avancarTempo(float segundos, Random random) {
+        if (encerrada) return Artilharia.Eventos.NENHUM;
+        Artilharia.Eventos eventos = artilharia.avancar(segundos, random);
+        if (missao.getNave().getVidas() <= 0) encerrada = true;
+        return eventos;
+    }
+
+    public List<Projetil> getProjeteis() {
+        return artilharia.projeteis();
+    }
+
+    public boolean prestesAAtirar(Inimigo inimigo) {
+        return !encerrada && artilharia.prestesAAtirar(inimigo);
+    }
+
+    public boolean isNaveInvulneravel() {
+        return artilharia.naveInvulneravel();
+    }
+
+    public int getMeiasVidas() {
+        return missao.getNave().getMeiasVidas();
+    }
+
+    Artilharia artilharia() {
+        return artilharia;
     }
 
     /** Verdadeiro se o jogador encerrou a missao com 'q' (nem vitoria nem derrota). */

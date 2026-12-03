@@ -23,10 +23,15 @@ class SpriteMarteTest {
     @Test
     void personagensEObjetosDoTabuleiroTem16x16() {
         for (SpriteMarte s : SpriteMarte.values()) {
-            if (s == SpriteMarte.CORACAO) continue;
+            if (s == SpriteMarte.CORACAO || s == SpriteMarte.BOLA) continue;
             assertEquals(16, s.largura(), s.name());
             assertEquals(16, s.altura(), s.name());
         }
+    }
+
+    @Test
+    void coracaoTemLarguraParParaDesenharMeioCoracao() {
+        assertEquals(0, SpriteMarte.CORACAO.largura() % 2);
     }
 
     @Test
