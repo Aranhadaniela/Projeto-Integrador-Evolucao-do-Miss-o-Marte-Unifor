@@ -21,7 +21,7 @@ cd server
 
 Verificação: `curl http://localhost:8080/actuator/health` deve responder `{"status":"UP"}`. A tela inicial do jogo também mostra **online/offline**.
 
-Desde a Sprint 5 não é preciso configurar nada para testar: sem `MARTE_TOKEN_SECRET` o servidor gera um segredo aleatório ao subir e avisa no log (os logins deixam de valer quando ele reinicia; as contas e o ranking continuam no banco). Em produção, defina a variável (mín. 32 caracteres; `openssl rand -base64 48`). O segredo nunca fica no código.
+Desde a Sprint 5 não é preciso configurar nada para testar: sem `MARTE_TOKEN_SECRET` o servidor gera um segredo aleatório ao subir e avisa no log (os logins deixam de valer quando ele reinicia; as contas e o ranking continuam no banco). **Isso é só para desenvolvimento**: com o segredo aleatório, reiniciar o servidor derruba todos os logins e várias instâncias não aceitariam os tokens umas das outras. Em produção, defina a variável (mín. 32 caracteres; `openssl rand -base64 48`). O segredo nunca fica no código. A decisão e o seu custo estão em [`LIMITACOES-SPRINT5.md`](LIMITACOES-SPRINT5.md).
 
 ### Variáveis de ambiente
 
@@ -75,7 +75,7 @@ Endereço do servidor (sem recompilar), em ordem de prioridade:
 | Embarcar | `C` | botão grande C, canto inferior direito |
 | Reiniciar | `R` | botão R, canto inferior direito |
 | Encerrar partida | `Q` | botão Q, canto inferior direito |
-| Nível Fácil/Médio/Difícil | `1` `2` `3` | botões no alto da direita |
+| Nível Fácil/Médio/Difícil/Muito Difícil | `1` `2` `3` `4` | botões no alto da direita |
 | Ranking global | `G` | botão "G Ranking" |
 | Voltar ao menu/login | `ESC` | botão MENU (Android: tecla Voltar) |
 

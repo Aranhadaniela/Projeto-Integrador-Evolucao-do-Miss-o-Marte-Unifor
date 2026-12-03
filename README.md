@@ -83,17 +83,18 @@ No Android: login e cadastro por toque (teclado virtual) ou modo convidado; bot�
 - Arte pixel-art marciana (nave, tripulação, inimigos, asteroides, solo e céu), animações, efeitos, HUD com vidas e compartimentos, painel de fim de partida e tela de login temática. Detalhes: [`docs/SPRINT5.md`](docs/SPRINT5.md).
 - O Gradle baixa o JDK 17 sozinho se ele não estiver instalado (basta ter algum Java para rodar o wrapper).
 - Verificação de tudo o que o enunciado pede nas Sprints 1–4: [`docs/VERIFICACAO-SPRINTS.md`](docs/VERIFICACAO-SPRINTS.md).
-- Relatório técnico: [`docs/RELATORIO-TECNICO.md`](docs/RELATORIO-TECNICO.md).
+- Relatório técnico (arquitetura, SOLID/GRASP, testes, participação): [`docs/RELATORIO-TECNICO.md`](docs/RELATORIO-TECNICO.md).
+- Retrospectiva: [`docs/RETROSPECTIVA.md`](docs/RETROSPECTIVA.md). Limitações, dívida técnica e desvios de SOLID/GRASP: [`docs/LIMITACOES-SPRINT5.md`](docs/LIMITACOES-SPRINT5.md).
 
 | Ação | Teclado | Botão (clique ou toque) |
 |---|---|---|
 | Mover | `WASD` / setas | cruz W A S D, canto inferior esquerdo |
 | Embarcar | `C` | C (grande), canto inferior direito |
 | Reiniciar / encerrar | `R` / `Q` | R / Q, canto inferior direito |
-| Nível | `1` `2` `3` | 1, 2, 3 (alto da direita) |
+| Nível | `1` `2` `3` `4` | 1, 2, 3, 4 (alto da direita) |
 | Ranking | `G` | G Ranking |
 | Menu (tela inicial) | `ESC` | MENU |
 
-**Níveis:** Fácil (marciano e OVNI), Médio (+2 drones perseguidores) e Difícil (+3 naves atiradoras que disparam em tempo real; cada acerto tira meio coração — não fique parado).
+**Níveis:** Fácil (marciano e OVNI, base no centro), Médio (+2 drones perseguidores), Difícil (+3 naves atiradoras que disparam em tempo real; cada acerto tira meio coração, então não fique parado) e **Muito Difícil** (mapa 15x15, 6 tripulantes, 4 naves atiradoras mais rápidas e asteroides que soltam gás nas casas vizinhas). Do Médio para cima a base de pouso é sorteada a cada partida.
 
 **Jogar sozinho ou no ranking global:** na tela inicial, **JOGAR** entra direto, sem servidor (ranking local). Para o ranking global, suba o servidor (`cd server` e `./gradlew bootRun`, sem configurar nada) e entre ou crie uma conta na mesma tela; ela mostra se o servidor está online e deixa trocar o endereço dele. Detalhes em [`docs/SPRINT5.md`](docs/SPRINT5.md).
