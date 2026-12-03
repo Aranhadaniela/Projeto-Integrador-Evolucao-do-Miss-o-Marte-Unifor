@@ -53,7 +53,7 @@ Verificado: o jar subiu com `MARTE_PORT=18081` e `MARTE_H2_PATH` em diretório t
 
 ### Persistência e backup
 
-Os dados (usuários e partidas) ficam em um único arquivo H2: `<MARTE_H2_PATH>.mv.db` (padrão `server/data/marte.mv.db`, ignorado pelo Git). Backup: **pare o servidor** e copie o arquivo (`cp marte.mv.db marte-AAAA-MM-DD.mv.db`); restaurar é copiar de volta com o servidor parado. Copiar com o servidor ligado pode gerar cópia inconsistente.
+Os dados (usuários e partidas) ficam em um único arquivo H2: `<MARTE_H2_PATH>.mv.db` (padrão até a Sprint 4: `server/data/marte.mv.db`; desde a Sprint 5: `~/.marte/marte.mv.db`). Backup: **pare o servidor** e copie o arquivo (`cp marte.mv.db marte-AAAA-MM-DD.mv.db`); restaurar é copiar de volta com o servidor parado. Copiar com o servidor ligado pode gerar cópia inconsistente.
 
 ## Alteração em código da Sprint 3 (justificada)
 

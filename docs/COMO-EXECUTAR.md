@@ -29,10 +29,11 @@ Desde a Sprint 5 não é preciso configurar nada para testar: sem `MARTE_TOKEN_S
 |---|---|---|---|
 | `MARTE_TOKEN_SECRET` | em produção | aleatório a cada execução | chave de assinatura do token |
 | `MARTE_PORT` | não | `8080` | porta HTTP |
-| `MARTE_H2_PATH` | não | `./data/marte` | caminho do arquivo H2 (sem extensão) |
+| `MARTE_H2_PATH` | não | `~/.marte/marte` (Windows: `C:\Users\<você>\.marte\marte`) | caminho do arquivo H2 (sem extensão) |
 | `MARTE_DB_URL` | não | `jdbc:h2:file:${MARTE_H2_PATH}` | URL JDBC completa (sobrepõe a anterior) |
 | `MARTE_DB_USER` / `MARTE_DB_PASSWORD` | não | `sa` / vazio | credenciais do banco |
 | `MARTE_TOKEN_TTL_MINUTES` | não | `60` | validade do token |
+| `MARTE_RANKING_LIMITE` | não | `60` | requisições por minuto, por IP, ao ranking público (acima disso: 429) |
 
 ### Jar executável e persistência
 
@@ -41,7 +42,7 @@ cd server && ./gradlew bootJar
 MARTE_TOKEN_SECRET=... MARTE_PORT=8080 MARTE_H2_PATH=/var/lib/marte/marte java -jar build/libs/marte-server-0.1.0.jar   # o *-plain.jar não é executável
 ```
 
-Os dados (usuários e partidas) ficam em `<MARTE_H2_PATH>.mv.db`. Backup: pare o servidor e copie o arquivo. Mais detalhes em [`SPRINT4.md`](SPRINT4.md); endpoints em [`API.md`](API.md).
+Os dados (usuários e partidas) ficam em `<MARTE_H2_PATH>.mv.db`; sem a variável, em **`~/.marte/marte.mv.db`** (no Windows, `C:\Users\<você>\.marte\marte.mv.db`). Desde a Sprint 5 o caminho padrão é fixo: não importa de qual pasta o servidor é iniciado, as contas continuam as mesmas (antes era `./data/marte`, relativo à pasta atual, e um `bootRun` de outra pasta criava um banco vazio). Backup: pare o servidor e copie o arquivo. Mais detalhes em [`SPRINT4.md`](SPRINT4.md); endpoints em [`API.md`](API.md).
 
 ### Testando a API sem o jogo
 
@@ -146,7 +147,9 @@ Relatórios HTML: `core/build/reports/tests/test/index.html` e `server/build/rep
 | Sintoma | Causa e solução |
 |---|---|
 | `MARTE_TOKEN_SECRET ausente ou curto demais` | a variável foi definida com menos de 32 caracteres; aumente-a ou remova-a (aí o servidor gera uma) |
-| Erro do Hibernate/H2 ao subir (banco travado) | outro servidor usa o mesmo arquivo `./data/marte.mv.db`; pare-o ou use outro `MARTE_H2_PATH` |
+| Erro do Hibernate/H2 ao subir (banco travado) | outro servidor usa o mesmo arquivo `~/.marte/marte.mv.db`; pare-o ou use outro `MARTE_H2_PATH` |
+| Minhas contas "sumiram" | versões antes da Sprint 5 gravavam em `server/data/marte.mv.db`; copie esse arquivo para `~/.marte/marte.mv.db` com o servidor parado |
+| `429 Too Many Requests` no ranking | mais de 60 consultas por minuto do mesmo IP; espere o tempo do cabeçalho `Retry-After` ou aumente `MARTE_RANKING_LIMITE` |
 | `Port 8080 was already in use` | outro processo usa a porta; use `MARTE_PORT=18080` e aponte o cliente (`MARTE_SERVER_URL`) |
 | `/actuator/health` dá 404 | há um servidor antigo (de antes da Sprint 4) na porta; encerre-o (`ss -ltnp \| grep 8080`) e suba o atual |
 | "Servidor indisponivel" no app | URL errada, servidor desligado ou firewall; no emulador é `10.0.2.2`, não `localhost` |
