@@ -52,7 +52,7 @@ public class ErupcoesDeGas implements PerigoEmTempoReal {
         Nave nave = missao.getNave();
         for (Asteroide a : missao.getAsteroides()) {
             Estado e = estados.computeIfAbsent(a,
-                    k -> new Estado(sortear(random, PRIMEIRA_MIN, PRIMEIRA_MIN + CALMO_MAX)));
+                    k -> new Estado(Sorteio.entre(random, PRIMEIRA_MIN, PRIMEIRA_MIN + CALMO_MAX)));
             e.restante -= segundos;
             if (e.restante <= 0f) proximaFase(e, random);
             if (e.fase == Fase.ERUPCAO && vizinha(a, nave.getX(), nave.getY())) {
@@ -74,7 +74,7 @@ public class ErupcoesDeGas implements PerigoEmTempoReal {
                 break;
             default:
                 e.fase = Fase.CALMO;
-                e.duracao = sortear(random, CALMO_MIN, CALMO_MAX);
+                e.duracao = Sorteio.entre(random, CALMO_MIN, CALMO_MAX);
                 break;
         }
         e.restante = e.duracao;
@@ -95,9 +95,5 @@ public class ErupcoesDeGas implements PerigoEmTempoReal {
         Estado e = estados.get(a);
         if (e == null || e.duracao <= 0f) return 0f;
         return Math.min(1f, Math.max(0f, 1f - e.restante / e.duracao));
-    }
-
-    private static float sortear(Random r, float min, float max) {
-        return min + r.nextFloat() * (max - min);
     }
 }

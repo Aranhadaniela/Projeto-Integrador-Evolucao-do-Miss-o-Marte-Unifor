@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.MathUtils;
+import com.marte.application.Artilharia;
 import com.marte.application.ErupcoesDeGas;
 import com.marte.application.Missao;
 import com.marte.application.Partida;
@@ -71,9 +72,10 @@ final class TabuleiroRenderer {
 
     private void asteroides(GeometriaTabuleiro geo, Partida partida, Missao missao, float tempo) {
         float casa = geo.casa();
+        ErupcoesDeGas gas = partida.perigo(ErupcoesDeGas.class).orElse(null);
         for (Asteroide a : missao.getAsteroides()) {
-            ErupcoesDeGas.Fase fase = partida.faseDoGas(a);
-            float p = partida.progressoDoGas(a);
+            ErupcoesDeGas.Fase fase = gas == null ? ErupcoesDeGas.Fase.CALMO : gas.fase(a);
+            float p = gas == null ? 0f : gas.progresso(a);
             float escala = 1f;
             if (fase == ErupcoesDeGas.Fase.AVISO) {
                 // Aviso: o asteroide incha, treme e fica esverdeado antes de soltar o gas.
@@ -132,6 +134,7 @@ final class TabuleiroRenderer {
     private void inimigos(GeometriaTabuleiro geo, Partida partida, Missao missao, CenaDaPartida cena) {
         PosicaoSuave naveVisual = cena.nave();
         float casa = geo.casa();
+        Artilharia artilharia = partida.perigo(Artilharia.class).orElse(null);
         for (Inimigo i : missao.getInimigos()) {
             PosicaoSuave pos = cena.inimigo(i);
             if (pos == null) continue;
@@ -142,7 +145,7 @@ final class TabuleiroRenderer {
                 giro = SpritesDoJogo.rotacaoMirando(geo.telaX(naveVisual.x()) - geo.telaX(pos.x()),
                         geo.telaY(naveVisual.y()) - geo.telaY(pos.y()));
                 flutua = 0f;
-                if (partida.prestesAAtirar(i)) {
+                if (artilharia != null && !partida.isEncerrada() && artilharia.prestesAAtirar(i)) {
                     float a = 0.35f + 0.35f * MathUtils.sin(cena.tempo() * 30f);
                     pincel.retangulo(geo.telaX(pos.x()) + 2f, geo.telaY(pos.y()) + 2f, casa - 4f, casa - 4f, Color.RED, a);
                 }
@@ -156,7 +159,9 @@ final class TabuleiroRenderer {
         Texture bola = rv.sprite(SpriteMarte.BOLA);
         float meio = geo.casa() / 2f;
         float e = geo.escala();
-        for (Projetil p : partida.getProjeteis()) {
+        java.util.List<Projetil> projeteis = partida.perigo(Artilharia.class)
+                .map(Artilharia::projeteis).orElse(java.util.List.of());
+        for (Projetil p : projeteis) {
             for (int k = 3; k >= 1; k--) {
                 float tx = p.getX() - p.getVx() * 0.035f * k;
                 float ty = p.getY() - p.getVy() * 0.035f * k;
