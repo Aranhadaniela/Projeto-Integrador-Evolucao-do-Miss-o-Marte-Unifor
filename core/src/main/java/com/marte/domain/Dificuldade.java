@@ -1,5 +1,6 @@
 package com.marte.domain;
 
+import static com.marte.domain.TipoInimigo.ATIRADOR;
 import static com.marte.domain.TipoInimigo.COMUM;
 import static com.marte.domain.TipoInimigo.PATRULHEIRO;
 import static com.marte.domain.TipoInimigo.PERSEGUIDOR;
@@ -11,12 +12,12 @@ import java.util.List;
  * A lista de tipos define quantos inimigos o nivel tem e de que tipo.
  *
  * <p>Rebalanceado na Sprint 5: o Facil passou a ser o antigo Medio e o Medio o antigo Dificil com
- * mais um perseguidor; o Dificil ganhou tres perseguidores.
+ * mais um perseguidor; o Dificil tem tres naves atiradoras (perseguem e disparam em tempo real).
  */
 public enum Dificuldade {
     FACIL("Fácil", 5, 2, 20, COMUM, PATRULHEIRO),
     MEDIO("Médio", 5, 3, 45, COMUM, PATRULHEIRO, PERSEGUIDOR, PERSEGUIDOR),
-    DIFICIL("Difícil", 5, 3, 50, COMUM, PATRULHEIRO, PERSEGUIDOR, PERSEGUIDOR, PERSEGUIDOR);
+    DIFICIL("Difícil", 5, 3, 50, COMUM, PATRULHEIRO, ATIRADOR, ATIRADOR, ATIRADOR);
 
     private final String rotulo;
     private final int passageiros;

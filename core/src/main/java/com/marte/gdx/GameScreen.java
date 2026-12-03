@@ -14,6 +14,7 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 import com.marte.api.RankingEntry;
+import com.marte.application.Artilharia;
 import com.marte.application.EnvioDaPartida;
 import com.marte.application.GeradorMissao;
 import com.marte.application.MensagensPartida;
@@ -26,6 +27,7 @@ import com.marte.domain.Dificuldade;
 import com.marte.domain.Inimigo;
 import com.marte.domain.Nave;
 import com.marte.domain.Passageiro;
+import com.marte.domain.Projetil;
 import com.marte.domain.TipoInimigo;
 import com.marte.input.AcoesComposta;
 import com.marte.input.FonteDeAcoes;
@@ -252,6 +254,7 @@ public class GameScreen extends ScreenAdapter {
             if (mostrarRanking) rankingGlobal.carregar(RANKING_TOP);
         });
 
+        avancarTempoReal(delta);
         atualizarAnimacoes(delta);
 
         Gdx.gl.glClearColor(0.04f, 0.02f, 0.07f, 1f);
@@ -279,6 +282,26 @@ public class GameScreen extends ScreenAdapter {
         }
 
         batch.end();
+    }
+
+    /**
+     * Tempo real da partida (disparos das naves atiradoras no modo Dificil). Para enquanto o painel de
+     * ranking esta aberto; o quadro e limitado a 0,1 s para uma travada nao virar varios acertos.
+     */
+    private void avancarTempoReal(float delta) {
+        if (mostrarRanking || partida.isEncerrada() || primeiroFrame) return;
+        Artilharia.Eventos e = partida.avancarTempo(Math.min(delta, 0.1f), random);
+        if (e.disparos() > 0) sons.tiro();
+        if (e.atingiu()) {
+            Nave nave = missao.getNave();
+            efeitos.explosao(nave.getX(), nave.getY());
+            hudStatus = MensagensPartida.atingido(partida.getMeiasVidas());
+            sons.colisao();
+            if (partida.isEncerrada()) {
+                hudStatus = MensagensPartida.derrota();
+                sons.derrota();
+            }
+        }
     }
 
     private void atualizarAnimacoes(float delta) {
@@ -343,13 +366,27 @@ public class GameScreen extends ScreenAdapter {
         for (Inimigo i : missao.getInimigos()) {
             PosicaoSuave pos = inimigosVisuais.get(i);
             float flutua = MathUtils.sin(tempo * 3f + pos.x()) * 3f;
-            desenharSprite(SpritesDoJogo.inimigo(i.getTipo()), pos.x(), pos.y(), 0f, flutua);
+            float giro = 0f;
+            if (i.getTipo().atira()) {
+                // Nave atiradora mira o jogador e brilha em vermelho logo antes de disparar.
+                giro = SpritesDoJogo.rotacaoMirando(telaX(naveVisual.x()) - telaX(pos.x()),
+                        telaY(naveVisual.y()) - telaY(pos.y()));
+                flutua = 0f;
+                if (partida.prestesAAtirar(i)) {
+                    float a = 0.35f + 0.35f * MathUtils.sin(tempo * 30f);
+                    retangulo(telaX(pos.x()) + 2f, telaY(pos.y()) + 2f, TILE_SIZE - 4f, TILE_SIZE - 4f, Color.RED, a);
+                }
+            }
+            desenharSprite(SpritesDoJogo.inimigo(i.getTipo()), pos.x(), pos.y(), giro, flutua);
         }
+
+        desenharProjeteis();
 
         // Nave: aponta para o ultimo movimento e o propulsor pisca (mais rapido em movimento).
         float freq = naveVisual.emMovimento() ? 18f : 7f;
         SpriteMarte chama = ((int) (tempo * freq)) % 2 == 0 ? SpriteMarte.CHAMA_A : SpriteMarte.CHAMA_B;
-        boolean piscando = efeitos.intensidadeTremor() > 0 && ((int) (tempo * 20f)) % 2 == 0;
+        boolean piscando = (efeitos.intensidadeTremor() > 0 || partida.isNaveInvulneravel())
+                && ((int) (tempo * 20f)) % 2 == 0;
         if (!piscando) {
             desenharSprite(chama, naveVisual.x(), naveVisual.y(), rotacaoNave, 0f);
             desenharSprite(SpriteMarte.NAVE, naveVisual.x(), naveVisual.y(), rotacaoNave, 0f);
@@ -361,6 +398,23 @@ public class GameScreen extends ScreenAdapter {
             float a = 0.6f + 0.4f * MathUtils.sin(tempo * 8f);
             f.setColor(1f, 0.85f, 0.2f, a);
             f.draw(batch, "C!", telaX(naveVisual.x()) + TILE_SIZE - 16f, telaY(naveVisual.y()) + TILE_SIZE + 6f);
+        }
+    }
+
+    /** Bolinhas das naves atiradoras, com um rastro na direcao contraria ao movimento. */
+    private void desenharProjeteis() {
+        Texture bola = rv.sprite(SpriteMarte.BOLA);
+        float meio = TILE_SIZE / 2f;
+        for (Projetil p : partida.getProjeteis()) {
+            for (int k = 3; k >= 1; k--) {
+                float tx = p.getX() - p.getVx() * 0.035f * k;
+                float ty = p.getY() - p.getVy() * 0.035f * k;
+                float tam = 16f - k * 3f;
+                batch.setColor(1f, 0.6f, 0.2f, 0.45f - k * 0.12f);
+                batch.draw(bola, telaX(tx) + meio - tam / 2f, telaY(ty) + meio - tam / 2f, tam, tam);
+            }
+            batch.setColor(Color.WHITE);
+            batch.draw(bola, telaX(p.getX()) + meio - 8f, telaY(p.getY()) + meio - 8f, 16f, 16f);
         }
     }
 
@@ -434,12 +488,7 @@ public class GameScreen extends ScreenAdapter {
         // Vidas em coracoes.
         f.setColor(Color.WHITE);
         f.draw(batch, "Vidas", 600f, 625f);
-        Texture coracao = rv.sprite(SpriteMarte.CORACAO);
-        for (int i = 0; i < 3; i++) {
-            batch.setColor(i < partida.getVidas() ? Color.WHITE : new Color(0.25f, 0.25f, 0.25f, 0.8f));
-            batch.draw(coracao, 600f + i * 26f, 578f, 21f, 18f);
-        }
-        batch.setColor(Color.WHITE);
+        desenharCoracoes(600f, 578f);
 
         // Passageiros a bordo em compartimentos.
         Nave nave = missao.getNave();
@@ -459,6 +508,29 @@ public class GameScreen extends ScreenAdapter {
         // Mensagem de status, embaixo.
         f.setColor(Color.GOLD);
         f.draw(batch, hudStatus, 20f, 30f);
+    }
+
+    /** Tres coracoes; cada metade vale um acerto de disparo (colisao tira um inteiro). */
+    private void desenharCoracoes(float x, float y) {
+        TextureRegion coracao = rv.regiao(SpriteMarte.CORACAO);
+        int meias = partida.getMeiasVidas();
+        float w = 24f;
+        float h = 21f;
+        for (int i = 0; i < 3; i++) {
+            float cx = x + i * 28f;
+            batch.setColor(0.25f, 0.25f, 0.25f, 0.8f);
+            batch.draw(coracao, cx, y, w, h);
+            batch.setColor(Color.WHITE);
+            int cheias = meias - i * 2;
+            if (cheias >= 2) {
+                batch.draw(coracao, cx, y, w, h);
+            } else if (cheias == 1) {
+                int metade = coracao.getRegionWidth() / 2;
+                batch.draw(coracao.getTexture(), cx, y, w / 2f, h,
+                        0, 0, metade, coracao.getRegionHeight(), false, false);
+            }
+        }
+        batch.setColor(Color.WHITE);
     }
 
     private void desenharLegenda() {

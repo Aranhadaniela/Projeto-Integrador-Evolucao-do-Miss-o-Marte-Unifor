@@ -17,6 +17,7 @@ public final class SpritesDoJogo {
         INIMIGOS.put(TipoInimigo.COMUM, SpriteMarte.ALIENIGENA);
         INIMIGOS.put(TipoInimigo.PATRULHEIRO, SpriteMarte.OVNI);
         INIMIGOS.put(TipoInimigo.PERSEGUIDOR, SpriteMarte.DRONE);
+        INIMIGOS.put(TipoInimigo.ATIRADOR, SpriteMarte.NAVE_INIMIGA);
     }
 
     private SpritesDoJogo() {
@@ -45,6 +46,8 @@ public final class SpritesDoJogo {
                 return "OVNI patrulheiro";
             case PERSEGUIDOR:
                 return "Drone cacador";
+            case ATIRADOR:
+                return "Nave atiradora";
             default:
                 return "Marciano";
         }
@@ -65,6 +68,15 @@ public final class SpritesDoJogo {
             default:
                 return 0f;
         }
+    }
+
+    /**
+     * Rotacao (graus) para o sprite da nave inimiga, que aponta para baixo, mirar no alvo. Recebe a
+     * diferenca em coordenadas de tela (y para cima).
+     */
+    public static float rotacaoMirando(float dxTela, float dyTela) {
+        if (dxTela == 0f && dyTela == 0f) return 0f;
+        return (float) Math.toDegrees(Math.atan2(dyTela, dxTela)) + 90f;
     }
 
     /** Variacao de terreno (0..variacoes-1) estavel para cada casa, para o solo nao parecer repetido. */

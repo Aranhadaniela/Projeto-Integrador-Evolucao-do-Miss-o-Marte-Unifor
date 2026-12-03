@@ -198,12 +198,39 @@ public enum SpriteMarte {
             ".....DDDDDD.....",
             "................"),
     CORACAO(
-            ".RR.RR.",
-            "RRRRRRR",
-            "RRRWRRR",
-            ".RRRRR.",
-            "..RRR..",
-            "...R...");
+            ".RR..RR.",
+            "RRRRRRRR",
+            "RRWRRRRR",
+            "RRRRRRRR",
+            ".RRRRRR.",
+            "..RRRR..",
+            "...RR..."),
+    NAVE_INIMIGA(
+            "................",
+            "................",
+            ".......YY.......",
+            "......KOOK......",
+            "...KK.KRRK.KK...",
+            ".KKRRKRRRRKRRKK.",
+            "KRRrRRRRRRRRrRRK",
+            "KRRRRRRDDRRRRRRK",
+            ".KRRKKRDDRKKRRK.",
+            "..KK.KDDDDK.KK..",
+            ".....KDCCDK.....",
+            ".....KDCCDK.....",
+            "......KDDK......",
+            ".......KK.......",
+            "................",
+            "................"),
+    BOLA(
+            "..KKKK..",
+            ".KOOOOK.",
+            "KOYYYOOK",
+            "KOYWYOOK",
+            "KOYYYOOK",
+            "KOOOOOrK",
+            ".KOOOrK.",
+            "..KKKK..");
 
     /** Cor transparente (pixel nao desenhado). */
     public static final int TRANSPARENTE = 0x00000000;

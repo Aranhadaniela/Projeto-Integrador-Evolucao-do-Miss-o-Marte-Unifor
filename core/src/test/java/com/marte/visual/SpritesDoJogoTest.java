@@ -44,6 +44,13 @@ class SpritesDoJogoTest {
     }
 
     @Test
+    void naveInimigaMiraNoAlvo() {
+        assertEquals(0f, SpritesDoJogo.rotacaoMirando(0f, -1f), 1e-4, "alvo abaixo: sprite como desenhado");
+        assertEquals(180f, SpritesDoJogo.rotacaoMirando(0f, 1f), 1e-4, "alvo acima");
+        assertEquals(90f, SpritesDoJogo.rotacaoMirando(1f, 0f), 1e-4, "alvo a direita");
+    }
+
+    @Test
     void variacaoDeTerrenoFicaNoIntervaloEVaria() {
         Set<Integer> vistas = new HashSet<>();
         for (int x = -5; x <= 5; x++) {
