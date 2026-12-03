@@ -27,6 +27,7 @@ public class MissaoMarteGame extends Game {
     private Ranking ranking;
     private PublicadorDePartida publicador;
     private RecursosVisuais recursos;
+    private String urlServidor;
 
     public MissaoMarteGame(Plataforma plataforma) {
         this.plataforma = plataforma;
@@ -39,6 +40,7 @@ public class MissaoMarteGame extends Game {
                 plataforma.urlPadraoServidor());
 
         this.session = new Session();
+        this.urlServidor = url;
         this.api = new HttpMarteApi(url, session);
         try {
             this.ranking = new Ranking(base.resolve("ranking.json"));
@@ -63,6 +65,25 @@ public class MissaoMarteGame extends Game {
         trocarTela(new LoginScreen(this));
     }
 
+    /**
+     * Troca o endereco do servidor pela tela inicial (sem recompilar nem usar adb): grava em
+     * marte-client.properties e recria a API. Devolve false se o endereco for invalido.
+     */
+    public boolean trocarServidor(String digitado) {
+        String url = ConfigServidor.normalizarUrl(digitado);
+        if (url == null) return false;
+        try {
+            ConfigServidor.salvarUrl(plataforma.diretorioBase().resolve("marte-client.properties"), url);
+        } catch (IOException e) {
+            Gdx.app.error("MissaoMarte", "Nao foi possivel salvar o endereco do servidor", e);
+        }
+        api.logout();
+        this.urlServidor = url;
+        this.api = new HttpMarteApi(url, session);
+        this.publicador = new PublicadorDePartida(ranking, api, session);
+        return true;
+    }
+
     private void trocarTela(Screen nova) {
         Screen antiga = getScreen();
         setScreen(nova);
@@ -84,4 +105,5 @@ public class MissaoMarteGame extends Game {
     public Ranking getRanking() { return ranking; }
     public PublicadorDePartida getPublicador() { return publicador; }
     public RecursosVisuais getRecursos() { return recursos; }
+    public String getUrlServidor() { return urlServidor; }
 }

@@ -15,4 +15,9 @@ public interface MarteApi {
     CompletableFuture<MatchRecord> submitMatch(int score, long durationSeconds);
     CompletableFuture<List<MatchRecord>> myMatches(int limit);
     CompletableFuture<List<RankingEntry>> ranking(int limit);
+
+    /** Se o servidor responde ao health check. Nunca falha: sem resposta completa com {@code false}. */
+    default CompletableFuture<Boolean> servidorOnline() {
+        return CompletableFuture.completedFuture(false);
+    }
 }

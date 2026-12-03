@@ -137,4 +137,16 @@ class HttpMarteApiTest {
     private static class CountDownGate {
         final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
     }
+
+    @Test
+    void servidorOnlineQuandoHealthResponderUp() throws Exception {
+        server.createContext("/actuator/health", ex -> reply(ex, 200, "{\"status\":\"UP\"}"));
+        assertEquals(Boolean.TRUE, await(api.servidorOnline()));
+    }
+
+    @Test
+    void servidorOfflineNaoLancaErro() throws Exception {
+        HttpMarteApi desligado = new HttpMarteApi("http://127.0.0.1:1", new Session());
+        assertEquals(Boolean.FALSE, await(desligado.servidorOnline()));
+    }
 }

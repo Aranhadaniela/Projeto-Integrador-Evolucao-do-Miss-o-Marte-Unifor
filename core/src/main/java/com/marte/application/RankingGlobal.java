@@ -8,7 +8,8 @@ import java.util.concurrent.Executor;
 
 /**
  * Estado do ranking global exibido na tela. Busca assincrona; o resultado volta pelo executor da
- * thread do jogo, entao a UI so le {@link #entradas()} e {@link #status()}. Sem libGDX.
+ * thread do jogo, entao a UI so le {@link #entradas()} e {@link #status()}. O ranking global e publico:
+ * convidados tambem o veem (so nao aparecem nele). Sem libGDX.
  */
 public class RankingGlobal {
 
@@ -26,11 +27,6 @@ public class RankingGlobal {
     }
 
     public void carregar(int limite) {
-        if (!session.isLoggedIn()) {
-            entradas = null;
-            status = "Ranking global: entre com uma conta.";
-            return;
-        }
         status = "Carregando ranking global...";
         try {
             api.ranking(limite).whenComplete((lista, erro) -> threadDoJogo.execute(() -> {
@@ -48,7 +44,12 @@ public class RankingGlobal {
 
     private void indisponivel() {
         entradas = null;
-        status = "Ranking global indisponivel.";
+        status = "Ranking global indisponivel (servidor desligado?).";
+    }
+
+    /** Dica para o convidado: o ranking e publico, mas so entra nele quem joga logado. */
+    public String dicaParaConvidado() {
+        return session.isLoggedIn() ? "" : "Para aparecer aqui, entre com uma conta (MENU).";
     }
 
     /** Linhas do ranking, ou null se ainda nao ha dados. */

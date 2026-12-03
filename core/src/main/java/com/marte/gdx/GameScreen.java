@@ -633,6 +633,11 @@ public class GameScreen extends ScreenAdapter {
             f.setColor(Color.LIGHT_GRAY);
             f.draw(batch, rankingGlobal.status(), x + 36f, ty);
         }
+        if (!rankingGlobal.dicaParaConvidado().isEmpty()) {
+            ty -= 30f;
+            rv.fontePequena().setColor(Color.GOLD);
+            rv.fontePequena().draw(batch, rankingGlobal.dicaParaConvidado(), x + 36f, ty);
+        }
         f.setColor(Color.GRAY);
         f.draw(batch, "G: fechar", x + 24f, y + 28f);
     }

@@ -48,4 +48,24 @@ class ConfigServidorTest {
         assertEquals(ConfigServidor.URL_PADRAO,
                 ConfigServidor.resolverUrl(Map.of("MARTE_SERVER_URL", " "), f));
     }
+
+    @Test
+    void normalizaEnderecoDigitado() {
+        assertEquals("http://192.168.0.10:8080", ConfigServidor.normalizarUrl(" 192.168.0.10:8080/ "));
+        assertEquals("https://marte.exemplo.com", ConfigServidor.normalizarUrl("https://marte.exemplo.com"));
+        assertEquals(null, ConfigServidor.normalizarUrl(""));
+        assertEquals(null, ConfigServidor.normalizarUrl("http://"));
+        assertEquals(null, ConfigServidor.normalizarUrl("meu servidor"));
+    }
+
+    @Test
+    void salvaERereOEnderecoPreservandoOutrasChaves() throws IOException {
+        Path arq = dir.resolve("sub").resolve("marte-client.properties");
+        ConfigServidor.salvarUrl(arq, "http://10.0.0.5:8080");
+        assertEquals("http://10.0.0.5:8080", ConfigServidor.resolverUrl(Map.of(), arq));
+        Files.writeString(arq, Files.readString(arq) + "outra=1\n");
+        ConfigServidor.salvarUrl(arq, "http://10.0.0.6:8080");
+        assertEquals("http://10.0.0.6:8080", ConfigServidor.resolverUrl(Map.of(), arq));
+        assertEquals(true, Files.readString(arq).contains("outra=1"));
+    }
 }

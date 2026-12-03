@@ -43,4 +43,15 @@ class MapeadorToqueLoginTest {
             assertFalse(a.altura() < 48f, a.alvo() + " muito baixo para toque");
         }
     }
+
+    @Test
+    void jogarEOMaiorBotaoEFicaAcimaDoPainelDeConta() {
+        Area jogar = MapeadorToqueLogin.areas().stream().filter(a -> a.alvo() == Alvo.CONVIDADO).findFirst().orElseThrow();
+        for (Area a : MapeadorToqueLogin.areas()) {
+            if (a == jogar) continue;
+            assertFalse(a.y() + a.altura() > jogar.y(), a.alvo() + " deve ficar abaixo do JOGAR");
+            assertFalse(a.altura() > jogar.altura(), a.alvo() + " nao pode ser mais alto que o JOGAR");
+        }
+        assertEquals(Alvo.SERVIDOR, MapeadorToqueLogin.mapear(480, 160));
+    }
 }

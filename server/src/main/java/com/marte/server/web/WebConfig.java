@@ -15,6 +15,7 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(auth).addPathPatterns("/api/matches/**", "/api/ranking/**");
+        // O ranking global e publico (so leitura); enviar partidas e ver o historico exigem token.
+        registry.addInterceptor(auth).addPathPatterns("/api/matches/**");
     }
 }

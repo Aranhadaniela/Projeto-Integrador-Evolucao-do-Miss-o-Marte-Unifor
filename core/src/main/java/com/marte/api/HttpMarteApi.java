@@ -66,6 +66,16 @@ public class HttpMarteApi implements MarteApi {
         });
     }
 
+    @Override
+    public CompletableFuture<Boolean> servidorOnline() {
+        return send(new Req("GET", "/actuator/health", null, false))
+                .handle((json, erro) -> erro == null && json != null && "UP".equals(json.getString("status", "")));
+    }
+
+    public String baseUrl() {
+        return baseUrl;
+    }
+
     private CompletableFuture<Void> authenticate(String path, String username, String password) {
         String body = "{\"username\":" + quote(username) + ",\"password\":" + quote(password) + "}";
         return send(post(path, body, false)).thenAccept(json -> session.start(json.getString("token"), json.getString("username")));
