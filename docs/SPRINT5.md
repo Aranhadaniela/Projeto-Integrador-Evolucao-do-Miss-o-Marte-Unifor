@@ -37,7 +37,7 @@ Issues: #31 a #37 (milestone **Sprint 5**). Verificação das sprints anteriores
 | Embarcar passageiro | `C` | C (botão grande), canto inferior direito |
 | Reiniciar | `R` | R, canto inferior direito |
 | Encerrar missão | `Q` | Q, canto inferior direito |
-| Nível | `1` `2` `3` | 1 Facil / 2 Medio / 3 Dificil (alto da direita) |
+| Nível | `1` `2` `3` `4` | 1 Facil / 2 Medio / 3 Dificil / 4 Muito Dificil (alto da direita) |
 | Ranking local e global | `G` | G Ranking |
 | Voltar ao login | `ESC` (Voltar no Android) | MENU |
 
@@ -91,3 +91,67 @@ Um único layout para PC (clique) e celular (toque), definido em `MapeadorToque`
 - `./gradlew test`: **107 testes** no `core`, 0 falhas. `server/gradlew test`: **36 testes**, 0 falhas.
 - Desktop: modo Difícil com disparos, meio coração e explosão (`imagens/dificil.png`); tela inicial online e offline; cadastro contra o servidor subindo **sem** `MARTE_TOKEN_SECRET`; convidado vendo o ranking global (`imagens/ranking.png`).
 - Android (emulador `Pixel_2`): JOGAR por toque, nível Difícil pelo botão, movimento pela cruz inferior esquerda, acertos com meio coração e aviso vermelho da nave atiradora (`imagens/android.png`).
+
+## Atualização: correções, Muito Difícil e refatoração (issues #44–#53)
+
+![Muito Difícil: gás de dois asteroides, naves atiradoras avisando e disparos a caminho](imagens/muito-dificil.png)
+
+| Issue | Mudança | Onde |
+|---|---|---|
+| #44 | Dois inimigos nunca ocupam a mesma casa (antes um "sumia" embaixo do outro) | `Missao.moverInimigos` |
+| #45 | Banco H2 em caminho fixo, `~/.marte/marte` (antes dependia da pasta de onde o servidor subia) | `application.properties` |
+| #46 | Um 401 em qualquer chamada autenticada encerra a sessão e avisa "sessão expirada"; o jogo segue como convidado | `HttpMarteApi`, `Session` (Observer), `GameScreen` |
+| #47 | Limite de 60 requisições por minuto por IP no ranking público (429 com `Retry-After`) | `server/ratelimit` |
+| #48 | Nível **Muito Difícil** | `Dificuldade`, `ErupcoesDeGas`, `RitmoDeTiro`, `Tabuleiro` |
+| #49 | Base de pouso sorteada do Médio para cima (no Fácil continua no centro) | `GeradorMissao.criar`, `Missao` |
+| #50 | `GameScreen` (702 linhas) dividida em renderizadores; a tela virou controladora | `gdx/*Renderer`, `Pincel`, `visual/CenaDaPartida`, `visual/GeometriaTabuleiro` |
+| #51 | `LoginScreen` (441 linhas) dividida: `FormularioLogin`, `MonitorServidor`, `TelaInicialRenderer` | `input`, `application`, `gdx` |
+| #52 | Apontamentos do Copilot nos PRs #38/#43 | ver abaixo |
+| #53 | Relatório técnico, retrospectiva, limitações e decisões | `docs/` |
+
+### Níveis
+
+| Nível | Mapa | Tripulantes | Asteroides | Inimigos | Pontos iniciais | Base |
+|---|---|---|---|---|---|---|
+| Fácil | 11x11 | 5 | 2 | marciano, OVNI | 20 | centro |
+| Médio | 11x11 | 5 | 3 | marciano, OVNI, 2 drones | 45 | sorteada |
+| Difícil | 11x11 | 5 | 3 | marciano, OVNI, 3 naves atiradoras | 50 | sorteada |
+| **Muito Difícil** | **15x15** | **6** (nave com 6 lugares) | 6, **com gás** | marciano, OVNI, **4 naves atiradoras rápidas** | 80 | sorteada |
+
+**Muito Difícil:**
+- **Ritmo de tiro:** as naves atiradoras recarregam em 1,8–2,8 s (no Difícil, 3–4,5 s), com até 4 bolinhas no ar.
+- **Gás dos asteroides:** cada asteroide segue um ciclo próprio. Ele fica calmo por 2,5–4,5 s; depois incha e fica esverdeado por 1 s (aviso); por fim solta gás nas **4 casas vizinhas** (cima, baixo, esquerda, direita) por 0,9 s. Estar numa delas durante o gás tira **meio coração**.
+- **Escudo compartilhado:** disparos e gás usam a mesma invulnerabilidade de 1,2 s, então dois perigos no mesmo instante tiram só meio coração.
+- **Sempre dá para vencer:** a primeira erupção só vem depois de 3 s, há aviso antes de cada uma e os asteroides não ficam em sincronia.
+- **Tamanho das casas:** o mapa 15x15 usa casas de 32 px (o 11x11 continua com 44 px) e cabe entre os controles no PC e no celular.
+
+**Base sorteada:** fica a pelo menos 1 casa da borda. Inimigos nascem a 3 casas ou mais dela, e asteroides a 2 casas ou mais (o gás nunca alcança a base). Vencer é voltar a ela com todos a bordo.
+
+**Arquitetura:**
+- Disparos (`Artilharia`) e gás (`ErupcoesDeGas`) implementam `PerigoEmTempoReal`; a `Partida` avança todos com um `Escudo` compartilhado.
+- O próximo perigo em tempo real será uma classe nova, sem mudar a `Partida` nem a tela (OCP, polimorfismo).
+- O nível carrega mapa, ritmo, gás e base; o `GeradorMissao` (Creator) monta a missão a partir dele.
+
+### Apontamentos do Copilot (#52)
+
+| PR | Apontamento | Resolução |
+|---|---|---|
+| #38 | `EfeitosSonoros.dispose()` podia liberar o dispositivo com um som tocando | `shutdown` gracioso (até 2 s) e só libera o `AudioDevice` depois que a thread terminou |
+| #38 | `new Color(...)` a cada quadro na `GameScreen` | cores viraram constantes do `Pincel` (#50) |
+| #38, #43 | `foojay-resolver-convention` 0.9.0 na raiz e 1.0.0 no `server/` | 1.0.0 nos dois (testado com Gradle 8.7 e 9.0) |
+| #43 | "Servidor salvo" mesmo quando a gravação do arquivo falhava | `trocarServidor` devolve `SALVO`, `SO_NESTA_SESSAO` ou `INVALIDO`, e a tela mostra o caso certo (#51) |
+| #43 | Teste comparava dois segredos aleatórios (podia falhar por acaso) | o teste valida propriedades do segredo gerado |
+
+### Decisões tomadas durante o congelamento
+
+O ranking público, o segredo aleatório em desenvolvimento e o rebalanceamento dos níveis mudaram regras combinadas antes. Os três foram mantidos como decisões conscientes, com justificativa e custo registrados em [`LIMITACOES-SPRINT5.md`](LIMITACOES-SPRINT5.md#1-decisões-tomadas-durante-o-congelamento). O aprendizado sobre o congelamento está em [`RETROSPECTIVA.md`](RETROSPECTIVA.md).
+
+### Verificação desta atualização
+
+- **Testes:** `./gradlew test` passou com **143 testes** no `core`, 0 falhas. Eram 107 em #43 e 109 depois de #44. `cd server && ./gradlew test` passou com **42 testes**, 0 falhas (eram 36).
+- **Desktop (capturas do framebuffer):**
+  - Muito Difícil com gás e disparos (`imagens/muito-dificil.png`);
+  - Médio com a base fora do centro;
+  - movimento da nave no mapa 15x15;
+  - painel de fim com o botão "1-4";
+  - tela inicial depois da refatoração (sem mudança visual).

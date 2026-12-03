@@ -8,7 +8,8 @@ Servidor Spring Boot independente em `server/`. JSON em UTF-8. Todas as resposta
 |---|---|---|---|
 | `MARTE_TOKEN_SECRET` | em producao | aleatorio por execucao | Chave de assinatura dos tokens, minimo 32 caracteres. Sem ela (desenvolvimento), o servidor gera uma aleatoria ao subir e avisa no log; os logins deixam de valer quando ele reinicia. |
 | `MARTE_PORT` | nao | `8080` | Porta HTTP. |
-| `MARTE_DB_URL` | nao | `jdbc:h2:file:./data/marte` | URL JDBC. Trocar de banco exige so o driver e esta variavel. |
+| `MARTE_DB_URL` | nao | `jdbc:h2:file:~/.marte/marte` | URL JDBC. Trocar de banco exige so o driver e esta variavel. |
+| `MARTE_RANKING_LIMITE` | nao | `60` | Requisicoes por minuto, por IP, ao `GET /api/ranking`. |
 | `MARTE_DB_USER` / `MARTE_DB_PASSWORD` | nao | `sa` / vazio | Credenciais do banco. |
 | `MARTE_TOKEN_TTL_MINUTES` | nao | `60` | Validade do token. |
 
@@ -72,7 +73,13 @@ Historico **somente do jogador do token**, mais recente primeiro. `limit` 1..100
 
 ### GET /api/ranking?limit=10  (publico)
 Ranking global: melhor pontuacao de cada jogador, ordem decrescente (desempate por nome). `limit` 1..100 (padrao 10).
-`200`: `[{"position": 1, "username": "ana_01", "bestScore": 250}]`. Erros: `400`. So leitura; expoe apenas nome e melhor pontuacao.
+`200`: `[{"position": 1, "username": "ana_01", "bestScore": 250}]`. Erros: `400`, `429`. So leitura; expoe apenas nome e melhor pontuacao.
+
+Por ser publico, tem limite de requisicoes por IP (padrao 60 por minuto, `MARTE_RANKING_LIMITE`). Acima dele responde `429 Too Many Requests` no formato de erro padrao, com o cabecalho `Retry-After` (segundos):
+
+```json
+{"timestamp":"...","status":429,"error":"Too Many Requests","message":"muitas requisicoes ao ranking; tente de novo em 42 s","path":"/api/ranking"}
+```
 
 ## Fluxo completo com curl
 

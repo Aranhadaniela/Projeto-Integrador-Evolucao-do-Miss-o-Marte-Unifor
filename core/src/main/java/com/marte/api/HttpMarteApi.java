@@ -14,7 +14,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-/** Implementacao HTTP (HttpURLConnection, assincrona; funciona no desktop e no Android). Mantem o token na Session. */
+/**
+ * Implementacao HTTP (HttpURLConnection, assincrona; funciona no desktop e no Android). Mantem o token
+ * na Session e, quando o servidor recusa o token (401), encerra a sessao por {@link Session#expirar()}.
+ */
 public class HttpMarteApi implements MarteApi {
 
     private final String baseUrl;
@@ -120,6 +123,11 @@ public class HttpMarteApi implements MarteApi {
                 throw new ApiClientException(0, "falha de conexao: " + e.getClass().getSimpleName());
             }
             JsonValue json = parse(corpo);
+            if (status == 401 && req.auth()) {
+                // Token recusado em qualquer chamada autenticada (envio, historico...): um unico ponto
+                // encerra a sessao e avisa a tela, em vez de cada chamador tratar o caso.
+                session.expirar();
+            }
             if (status >= 400) {
                 String msg = json != null && json.has("message") ? json.getString("message") : "erro " + status;
                 throw new ApiClientException(status, msg);

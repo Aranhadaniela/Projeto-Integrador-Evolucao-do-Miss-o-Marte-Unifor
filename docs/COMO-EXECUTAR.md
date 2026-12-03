@@ -21,7 +21,7 @@ cd server
 
 Verificação: `curl http://localhost:8080/actuator/health` deve responder `{"status":"UP"}`. A tela inicial do jogo também mostra **online/offline**.
 
-Desde a Sprint 5 não é preciso configurar nada para testar: sem `MARTE_TOKEN_SECRET` o servidor gera um segredo aleatório ao subir e avisa no log (os logins deixam de valer quando ele reinicia; as contas e o ranking continuam no banco). Em produção, defina a variável (mín. 32 caracteres; `openssl rand -base64 48`). O segredo nunca fica no código.
+Desde a Sprint 5 não é preciso configurar nada para testar: sem `MARTE_TOKEN_SECRET` o servidor gera um segredo aleatório ao subir e avisa no log (os logins deixam de valer quando ele reinicia; as contas e o ranking continuam no banco). **Isso é só para desenvolvimento**: com o segredo aleatório, reiniciar o servidor derruba todos os logins e várias instâncias não aceitariam os tokens umas das outras. Em produção, defina a variável (mín. 32 caracteres; `openssl rand -base64 48`). O segredo nunca fica no código. A decisão e o seu custo estão em [`LIMITACOES-SPRINT5.md`](LIMITACOES-SPRINT5.md).
 
 ### Variáveis de ambiente
 
@@ -29,10 +29,11 @@ Desde a Sprint 5 não é preciso configurar nada para testar: sem `MARTE_TOKEN_S
 |---|---|---|---|
 | `MARTE_TOKEN_SECRET` | em produção | aleatório a cada execução | chave de assinatura do token |
 | `MARTE_PORT` | não | `8080` | porta HTTP |
-| `MARTE_H2_PATH` | não | `./data/marte` | caminho do arquivo H2 (sem extensão) |
+| `MARTE_H2_PATH` | não | `~/.marte/marte` (Windows: `C:\Users\<você>\.marte\marte`) | caminho do arquivo H2 (sem extensão) |
 | `MARTE_DB_URL` | não | `jdbc:h2:file:${MARTE_H2_PATH}` | URL JDBC completa (sobrepõe a anterior) |
 | `MARTE_DB_USER` / `MARTE_DB_PASSWORD` | não | `sa` / vazio | credenciais do banco |
 | `MARTE_TOKEN_TTL_MINUTES` | não | `60` | validade do token |
+| `MARTE_RANKING_LIMITE` | não | `60` | requisições por minuto, por IP, ao ranking público (acima disso: 429) |
 
 ### Jar executável e persistência
 
@@ -41,7 +42,7 @@ cd server && ./gradlew bootJar
 MARTE_TOKEN_SECRET=... MARTE_PORT=8080 MARTE_H2_PATH=/var/lib/marte/marte java -jar build/libs/marte-server-0.1.0.jar   # o *-plain.jar não é executável
 ```
 
-Os dados (usuários e partidas) ficam em `<MARTE_H2_PATH>.mv.db`. Backup: pare o servidor e copie o arquivo. Mais detalhes em [`SPRINT4.md`](SPRINT4.md); endpoints em [`API.md`](API.md).
+Os dados (usuários e partidas) ficam em `<MARTE_H2_PATH>.mv.db`; sem a variável, em **`~/.marte/marte.mv.db`** (no Windows, `C:\Users\<você>\.marte\marte.mv.db`). Desde a Sprint 5 o caminho padrão é fixo: não importa de qual pasta o servidor é iniciado, as contas continuam as mesmas (antes era `./data/marte`, relativo à pasta atual, e um `bootRun` de outra pasta criava um banco vazio). Backup: pare o servidor e copie o arquivo. Mais detalhes em [`SPRINT4.md`](SPRINT4.md); endpoints em [`API.md`](API.md).
 
 ### Testando a API sem o jogo
 
@@ -74,7 +75,7 @@ Endereço do servidor (sem recompilar), em ordem de prioridade:
 | Embarcar | `C` | botão grande C, canto inferior direito |
 | Reiniciar | `R` | botão R, canto inferior direito |
 | Encerrar partida | `Q` | botão Q, canto inferior direito |
-| Nível Fácil/Médio/Difícil | `1` `2` `3` | botões no alto da direita |
+| Nível Fácil/Médio/Difícil/Muito Difícil | `1` `2` `3` `4` | botões no alto da direita |
 | Ranking global | `G` | botão "G Ranking" |
 | Voltar ao menu/login | `ESC` | botão MENU (Android: tecla Voltar) |
 
@@ -146,11 +147,13 @@ Relatórios HTML: `core/build/reports/tests/test/index.html` e `server/build/rep
 | Sintoma | Causa e solução |
 |---|---|
 | `MARTE_TOKEN_SECRET ausente ou curto demais` | a variável foi definida com menos de 32 caracteres; aumente-a ou remova-a (aí o servidor gera uma) |
-| Erro do Hibernate/H2 ao subir (banco travado) | outro servidor usa o mesmo arquivo `./data/marte.mv.db`; pare-o ou use outro `MARTE_H2_PATH` |
+| Erro do Hibernate/H2 ao subir (banco travado) | outro servidor usa o mesmo arquivo `~/.marte/marte.mv.db`; pare-o ou use outro `MARTE_H2_PATH` |
+| Minhas contas "sumiram" | versões antes da Sprint 5 gravavam em `server/data/marte.mv.db`; copie esse arquivo para `~/.marte/marte.mv.db` com o servidor parado |
+| `429 Too Many Requests` no ranking | mais de 60 consultas por minuto do mesmo IP; espere o tempo do cabeçalho `Retry-After` ou aumente `MARTE_RANKING_LIMITE` |
 | `Port 8080 was already in use` | outro processo usa a porta; use `MARTE_PORT=18080` e aponte o cliente (`MARTE_SERVER_URL`) |
 | `/actuator/health` dá 404 | há um servidor antigo (de antes da Sprint 4) na porta; encerre-o (`ss -ltnp \| grep 8080`) e suba o atual |
 | "Servidor indisponivel" no app | URL errada, servidor desligado ou firewall; no emulador é `10.0.2.2`, não `localhost` |
-| `SDK location not found` | `export ANDROID_HOME=$HOME/Android/Sdk` ou `sdk.dir` em `local.properties` |
+| `SDK location not found` | versões antigas exigiam o SDK até para `test`. Desde a Sprint 5 o módulo `android` só entra no build se houver SDK: em `ANDROID_HOME`/`ANDROID_SDK_ROOT`, em `sdk.dir` do `local.properties` ou na pasta padrão do Android Studio (`%LOCALAPPDATA%\Android\Sdk`, `~/Android/Sdk`, `~/Library/Android/sdk`). Na pasta padrão, o caminho é gravado sozinho no `local.properties`. Para gerar o APK com o SDK em outro lugar: `ANDROID_HOME=<caminho>` |
 | App Android fecha ao abrir | veja `adb logcat \| grep -i FATAL`; confirme `minSdk 26` (Android 8+) |
 | Em paisagem o teclado cobre o botão OK (tela de senha) | toque no ✓ do teclado em vez de OK |
 | `Cannot find a Java installation ... languageVersion=17` | desde a Sprint 5 o Gradle baixa o JDK 17 sozinho (plugin `foojay-resolver-convention` nos `settings.gradle`); precisa de internet na primeira execução. Sem internet, instale um JDK 17 |

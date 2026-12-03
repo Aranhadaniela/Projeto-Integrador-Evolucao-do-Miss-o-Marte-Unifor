@@ -4,6 +4,8 @@ import com.marte.domain.Asteroide;
 import com.marte.domain.Inimigo;
 import com.marte.domain.Nave;
 import com.marte.domain.Projetil;
+import com.marte.domain.RitmoDeTiro;
+import com.marte.domain.Tabuleiro;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -18,10 +20,11 @@ import java.util.Random;
  * entao quem se move desvia e quem fica parado e atingido. Cada acerto tira meio coracao.
  *
  * <p>Regras para sempre haver chance de vencer: primeiro tiro so depois de alguns segundos, aviso antes
- * de cada tiro, recarga longa, nao atira de perto, poucas bolinhas ao mesmo tempo, invulnerabilidade
- * curta apos um acerto e asteroides bloqueiam as bolinhas. Sem libGDX: o tempo e passado por quem chama.
+ * de cada tiro, recarga, nao atira de perto, poucas bolinhas ao mesmo tempo, invulnerabilidade curta
+ * apos um acerto ({@link Escudo}) e asteroides bloqueiam as bolinhas. O ritmo vem do nivel
+ * ({@link RitmoDeTiro}). Sem libGDX: o tempo e passado por quem chama.
  */
-public class Artilharia {
+public class Artilharia implements PerigoEmTempoReal {
 
     /** Velocidade da bolinha, em casas por segundo. */
     public static final float VELOCIDADE = 3.2f;
@@ -29,66 +32,71 @@ public class Artilharia {
     public static final float RAIO_ACERTO = 0.4f;
     /** Quanto tempo antes do disparo a atiradora fica "carregando" (aviso visual). */
     public static final float AVISO = 0.7f;
-    public static final float RECARGA_MIN = 3.0f;
-    public static final float RECARGA_MAX = 4.5f;
-    public static final float PRIMEIRO_TIRO_MIN = 2.5f;
-    public static final float PRIMEIRO_TIRO_MAX = 4.5f;
-    /** Depois de um acerto, a nave fica este tempo sem levar outro. */
-    public static final float INVULNERAVEL = 1.2f;
+    public static final float RECARGA_MIN = RitmoDeTiro.NORMAL.recargaMin();
+    public static final float RECARGA_MAX = RitmoDeTiro.NORMAL.recargaMax();
+    public static final float PRIMEIRO_TIRO_MIN = RitmoDeTiro.NORMAL.primeiroTiroMin();
+    public static final float PRIMEIRO_TIRO_MAX = RitmoDeTiro.NORMAL.primeiroTiroMax();
     /** Atiradora nao dispara se estiver a menos casas (Manhattan) que isto da nave. */
     public static final int DISTANCIA_MINIMA = 2;
-    public static final int MAX_PROJETEIS = 3;
+    public static final int MAX_PROJETEIS = RitmoDeTiro.NORMAL.maxProjeteis();
     /** Maior passo de simulacao, para a bolinha nao "atravessar" a nave em quadros lentos. */
     static final float PASSO_MAXIMO = 0.05f;
     /** Se nao pode atirar quando a recarga acaba, tenta de novo depois deste tempo. */
     static final float NOVA_TENTATIVA = 0.4f;
 
-    /** O que aconteceu em um avanco de tempo (para a tela tocar sons e mostrar efeitos). */
-    public record Eventos(int disparos, boolean atingiu) {
-        public static final Eventos NENHUM = new Eventos(0, false);
-    }
-
     private final Missao missao;
-    private final int minX;
-    private final int maxX;
-    private final int minY;
-    private final int maxY;
+    private final Tabuleiro tabuleiro;
+    private final RitmoDeTiro ritmo;
+    private final Escudo escudo;
     private final Map<Inimigo, Float> recarga = new IdentityHashMap<>();
     private final List<Projetil> projeteis = new ArrayList<>();
-    private float invulneravel;
 
+    /** Artilharia com ritmo normal e escudo proprio (uso isolado e testes). */
     public Artilharia(Missao missao, int minX, int maxX, int minY, int maxY) {
-        this.missao = missao;
-        this.minX = minX;
-        this.maxX = maxX;
-        this.minY = minY;
-        this.maxY = maxY;
+        this(missao, new Tabuleiro(minX, maxX, minY, maxY), RitmoDeTiro.NORMAL, new Escudo());
     }
 
-    /** Avanca {@code segundos} de jogo: recargas, disparos, movimento e acertos. */
-    public Eventos avancar(float segundos, Random random) {
+    public Artilharia(Missao missao, Tabuleiro tabuleiro, RitmoDeTiro ritmo, Escudo escudo) {
+        this.missao = missao;
+        this.tabuleiro = tabuleiro;
+        this.ritmo = ritmo;
+        this.escudo = escudo;
+    }
+
+    /**
+     * Avanca {@code segundos} sozinha, em passos curtos, cuidando tambem do escudo. Usado quando a
+     * artilharia e o unico perigo (testes); dentro da {@link Partida} quem avanca e {@link #passo}.
+     */
+    public EventosTempoReal avancar(float segundos, Random random) {
         float restante = Math.max(0f, segundos);
-        int disparos = 0;
-        boolean atingiu = false;
+        EventosTempoReal eventos = EventosTempoReal.NENHUM;
         while (restante > 0f) {
             float passo = Math.min(PASSO_MAXIMO, restante);
             restante -= passo;
-            disparos += recarregarEDisparar(passo, random);
-            atingiu |= moverProjeteis(passo);
+            escudo.passarTempo(passo);
+            eventos = eventos.mais(passo(passo, random));
         }
-        return new Eventos(disparos, atingiu);
+        return eventos;
+    }
+
+    @Override
+    public EventosTempoReal passo(float segundos, Random random) {
+        int disparos = recarregarEDisparar(segundos, random);
+        boolean atingiu = moverProjeteis(segundos);
+        return disparos == 0 && !atingiu ? EventosTempoReal.NENHUM : new EventosTempoReal(disparos, atingiu, false);
     }
 
     private int recarregarEDisparar(float passo, Random random) {
         int disparos = 0;
         for (Inimigo i : missao.getInimigos()) {
             if (!i.getTipo().atira()) continue;
-            float t = recarga.computeIfAbsent(i, k -> sortear(random, PRIMEIRO_TIRO_MIN, PRIMEIRO_TIRO_MAX)) - passo;
+            float t = recarga.computeIfAbsent(i,
+                    k -> sortear(random, ritmo.primeiroTiroMin(), ritmo.primeiroTiroMax())) - passo;
             if (t <= 0f) {
                 if (podeAtirar(i)) {
                     disparar(i);
                     disparos++;
-                    t = sortear(random, RECARGA_MIN, RECARGA_MAX);
+                    t = sortear(random, ritmo.recargaMin(), ritmo.recargaMax());
                 } else {
                     t = NOVA_TENTATIVA;
                 }
@@ -99,7 +107,6 @@ public class Artilharia {
     }
 
     private boolean moverProjeteis(float passo) {
-        invulneravel = Math.max(0f, invulneravel - passo);
         Nave nave = missao.getNave();
         boolean atingiu = false;
         Iterator<Projetil> it = projeteis.iterator();
@@ -110,11 +117,7 @@ public class Artilharia {
                 it.remove();
             } else if (p.atinge(nave.getX(), nave.getY(), RAIO_ACERTO)) {
                 it.remove();
-                if (invulneravel <= 0f) {
-                    nave.perderMeiaVida();
-                    invulneravel = INVULNERAVEL;
-                    atingiu = true;
-                }
+                atingiu |= escudo.atingir(nave);
             }
         }
         return atingiu;
@@ -123,7 +126,7 @@ public class Artilharia {
     private boolean podeAtirar(Inimigo i) {
         Nave n = missao.getNave();
         int distancia = Math.abs(n.getX() - i.getX()) + Math.abs(n.getY() - i.getY());
-        return projeteis.size() < MAX_PROJETEIS && distancia >= DISTANCIA_MINIMA;
+        return projeteis.size() < ritmo.maxProjeteis() && distancia >= DISTANCIA_MINIMA;
     }
 
     private void disparar(Inimigo i) {
@@ -137,8 +140,8 @@ public class Artilharia {
     }
 
     private boolean foraDoTabuleiro(Projetil p) {
-        return p.getX() < minX - 0.5f || p.getX() > maxX + 0.5f
-                || p.getY() < minY - 0.5f || p.getY() > maxY + 0.5f;
+        return p.getX() < tabuleiro.minX() - 0.5f || p.getX() > tabuleiro.maxX() + 0.5f
+                || p.getY() < tabuleiro.minY() - 0.5f || p.getY() > tabuleiro.maxY() + 0.5f;
     }
 
     private boolean asteroideEm(int x, int y) {
@@ -159,7 +162,7 @@ public class Artilharia {
     }
 
     public boolean naveInvulneravel() {
-        return invulneravel > 0f;
+        return escudo.ativo();
     }
 
     public List<Projetil> projeteis() {

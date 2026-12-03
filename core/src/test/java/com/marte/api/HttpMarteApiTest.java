@@ -134,6 +134,50 @@ class HttpMarteApiTest {
         assertEquals(0, ((ApiClientException) ex.getCause()).status());
     }
 
+    private void responderSempre401() {
+        server.removeContext("/api/matches/me");
+        server.removeContext("/api/matches");
+        server.createContext("/api/matches", ex -> {
+            ex.getRequestBody().readAllBytes();
+            reply(ex, 401, "{\"status\":401,\"message\":\"token invalido ou expirado\"}");
+        });
+    }
+
+    @Test
+    void tokenRecusadoAoEnviarPartidaEncerraASessaoEAvisa() throws Exception {
+        responderSempre401();
+        session.start("tok-velho", "ana");
+        java.util.concurrent.atomic.AtomicInteger avisos = new java.util.concurrent.atomic.AtomicInteger();
+        session.aoExpirar(avisos::incrementAndGet);
+
+        var ex = assertThrows(ExecutionException.class, () -> await(api.submitMatch(10, 5)));
+        assertEquals(401, ((ApiClientException) ex.getCause()).status());
+        assertFalse(session.isLoggedIn());
+        assertEquals(1, avisos.get());
+    }
+
+    @Test
+    void tokenRecusadoNoHistoricoTambemEncerraASessao() throws Exception {
+        responderSempre401();
+        session.start("tok-velho", "ana");
+        java.util.concurrent.atomic.AtomicInteger avisos = new java.util.concurrent.atomic.AtomicInteger();
+        session.aoExpirar(avisos::incrementAndGet);
+
+        assertThrows(ExecutionException.class, () -> await(api.myMatches(5)));
+        assertFalse(session.isLoggedIn());
+        // Um segundo 401 (sessao ja encerrada) nao repete o aviso.
+        assertThrows(ExecutionException.class, () -> await(api.myMatches(5)));
+        assertEquals(1, avisos.get());
+    }
+
+    @Test
+    void senhaErradaNoLoginNaoDisparaAvisoDeExpiracao() {
+        java.util.concurrent.atomic.AtomicInteger avisos = new java.util.concurrent.atomic.AtomicInteger();
+        session.aoExpirar(avisos::incrementAndGet);
+        assertThrows(ExecutionException.class, () -> await(api.login("ana", "errada")));
+        assertEquals(0, avisos.get());
+    }
+
     private static class CountDownGate {
         final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
     }

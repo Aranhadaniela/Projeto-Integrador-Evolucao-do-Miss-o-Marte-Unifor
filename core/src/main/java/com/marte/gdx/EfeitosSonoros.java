@@ -93,15 +93,27 @@ public class EfeitosSonoros {
         }
     }
 
+    /**
+     * Libera o audio sem descartar o dispositivo com um som ainda tocando: para de aceitar sons, espera
+     * o que esta em andamento terminar (o som mais longo dura ~0,5 s) e so entao interrompe. Se a thread
+     * ainda estiver escrevendo depois disso, o dispositivo nao e liberado (vaza um recurso no
+     * encerramento, o que e melhor que uma falha nativa por uso apos o dispose).
+     */
     public void dispose() {
+        boolean terminou = true;
         if (tocador != null) {
-            tocador.shutdownNow();
+            tocador.shutdown();
             try {
-                tocador.awaitTermination(500, TimeUnit.MILLISECONDS);
+                if (!tocador.awaitTermination(2, TimeUnit.SECONDS)) {
+                    tocador.shutdownNow();
+                    terminou = tocador.awaitTermination(1, TimeUnit.SECONDS);
+                }
             } catch (InterruptedException e) {
+                tocador.shutdownNow();
+                terminou = false;
                 Thread.currentThread().interrupt();
             }
         }
-        if (dispositivo != null) dispositivo.dispose();
+        if (dispositivo != null && terminou) dispositivo.dispose();
     }
 }

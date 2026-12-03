@@ -14,11 +14,16 @@ public class Nave {
     private final List<Passageiro> passageiros = new ArrayList<>();
 
     public Nave(String id, int capacidade) {
+        this(id, capacidade, 0, 0);
+    }
+
+    /** Nave que comeca na casa (x, y): a base de pouso da missao. */
+    public Nave(String id, int capacidade, int x, int y) {
         this.id = id;
         this.capacidade = capacidade;
         this.meiasVidas = 6;
-        this.x = 0;
-        this.y = 0;
+        this.x = x;
+        this.y = y;
     }
 
     public String getId() { return id; }

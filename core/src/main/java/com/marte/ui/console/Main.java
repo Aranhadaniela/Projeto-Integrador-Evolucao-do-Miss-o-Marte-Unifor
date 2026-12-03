@@ -80,7 +80,8 @@ public class Main {
         Dificuldade dificuldade = escolherDificuldade();
         int raio = escolherTamanhoMapa();
 
-        Nave nave = new Nave("A-1", 5);
+        // Console: mapa do tamanho escolhido e base no centro, como na versao-base.
+        Nave nave = new Nave("A-1", dificuldade.capacidadeNave());
         Missao missao = new Missao(nave);
 
         GERADOR.gerarElementos(missao, raio, dificuldade);
@@ -187,20 +188,13 @@ public class Main {
             System.out.println("1 - Facil");
             System.out.println("2 - Medio");
             System.out.println("3 - Dificil");
+            System.out.println("4 - Muito Dificil");
             System.out.print("Opcao: ");
 
             String opcao = SCANNER.nextLine().trim();
-
-            switch (opcao) {
-                case "1":
-                    return Dificuldade.FACIL;
-                case "2":
-                    return Dificuldade.MEDIO;
-                case "3":
-                    return Dificuldade.DIFICIL;
-                default:
-                    System.out.println("Opcao invalida.");
-            }
+            Dificuldade escolhida = opcao.length() == 1 ? Dificuldade.daTecla(opcao.charAt(0)) : null;
+            if (escolhida != null) return escolhida;
+            System.out.println("Opcao invalida.");
         }
     }
 
