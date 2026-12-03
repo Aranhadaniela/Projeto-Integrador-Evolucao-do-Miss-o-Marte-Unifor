@@ -32,15 +32,8 @@ public class Artilharia implements PerigoEmTempoReal {
     public static final float RAIO_ACERTO = 0.4f;
     /** Quanto tempo antes do disparo a atiradora fica "carregando" (aviso visual). */
     public static final float AVISO = 0.7f;
-    public static final float RECARGA_MIN = RitmoDeTiro.NORMAL.recargaMin();
-    public static final float RECARGA_MAX = RitmoDeTiro.NORMAL.recargaMax();
-    public static final float PRIMEIRO_TIRO_MIN = RitmoDeTiro.NORMAL.primeiroTiroMin();
-    public static final float PRIMEIRO_TIRO_MAX = RitmoDeTiro.NORMAL.primeiroTiroMax();
     /** Atiradora nao dispara se estiver a menos casas (Manhattan) que isto da nave. */
     public static final int DISTANCIA_MINIMA = 2;
-    public static final int MAX_PROJETEIS = RitmoDeTiro.NORMAL.maxProjeteis();
-    /** Maior passo de simulacao, para a bolinha nao "atravessar" a nave em quadros lentos. */
-    static final float PASSO_MAXIMO = 0.05f;
     /** Se nao pode atirar quando a recarga acaba, tenta de novo depois deste tempo. */
     static final float NOVA_TENTATIVA = 0.4f;
 
@@ -68,15 +61,7 @@ public class Artilharia implements PerigoEmTempoReal {
      * artilharia e o unico perigo (testes); dentro da {@link Partida} quem avanca e {@link #passo}.
      */
     public EventosTempoReal avancar(float segundos, Random random) {
-        float restante = Math.max(0f, segundos);
-        EventosTempoReal eventos = EventosTempoReal.NENHUM;
-        while (restante > 0f) {
-            float passo = Math.min(PASSO_MAXIMO, restante);
-            restante -= passo;
-            escudo.passarTempo(passo);
-            eventos = eventos.mais(passo(passo, random));
-        }
-        return eventos;
+        return SimuladorTempoReal.avancar(segundos, random, escudo, List.of(this), () -> false);
     }
 
     @Override
@@ -91,12 +76,12 @@ public class Artilharia implements PerigoEmTempoReal {
         for (Inimigo i : missao.getInimigos()) {
             if (!i.getTipo().atira()) continue;
             float t = recarga.computeIfAbsent(i,
-                    k -> sortear(random, ritmo.primeiroTiroMin(), ritmo.primeiroTiroMax())) - passo;
+                    k -> Sorteio.entre(random, ritmo.primeiroTiroMin(), ritmo.primeiroTiroMax())) - passo;
             if (t <= 0f) {
                 if (podeAtirar(i)) {
                     disparar(i);
                     disparos++;
-                    t = sortear(random, ritmo.recargaMin(), ritmo.recargaMax());
+                    t = Sorteio.entre(random, ritmo.recargaMin(), ritmo.recargaMax());
                 } else {
                     t = NOVA_TENTATIVA;
                 }
@@ -149,10 +134,6 @@ public class Artilharia implements PerigoEmTempoReal {
             if (a.getX() == x && a.getY() == y) return true;
         }
         return false;
-    }
-
-    private static float sortear(Random r, float min, float max) {
-        return min + r.nextFloat() * (max - min);
     }
 
     /** Verdadeiro durante o aviso que antecede o disparo desta atiradora. */

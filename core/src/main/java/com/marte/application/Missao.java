@@ -96,6 +96,10 @@ public class Missao {
         return false;
     }
 
+    public void moverInimigos(Random random, com.marte.domain.Tabuleiro t) {
+        moverInimigos(random, t.minX(), t.maxX(), t.minY(), t.maxY());
+    }
+
     public void moverInimigos(
             Random random,
             int minX,

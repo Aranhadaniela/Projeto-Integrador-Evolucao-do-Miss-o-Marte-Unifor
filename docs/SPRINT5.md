@@ -129,7 +129,8 @@ Um único layout para PC (clique) e celular (toque), definido em `MapeadorToque`
 
 **Arquitetura:**
 - Disparos (`Artilharia`) e gás (`ErupcoesDeGas`) implementam `PerigoEmTempoReal`; a `Partida` avança todos com um `Escudo` compartilhado.
-- O próximo perigo em tempo real será uma classe nova, sem mudar a `Partida` nem a tela (OCP, polimorfismo).
+- O próximo perigo em tempo real será uma classe nova, registrada só em `PerigosDoNivel`, sem mudar a `Partida` (OCP, polimorfismo). A tela pede o perigo que desenha com `partida.perigo(Tipo.class)`.
+- O laço de passos curtos fica em `SimuladorTempoReal` (um só lugar) e o sorteio de tempos em `Sorteio`; a `Partida` guarda um `Tabuleiro` em vez de quatro limites, e o ritmo de tiro só existe em `RitmoDeTiro`.
 - O nível carrega mapa, ritmo, gás e base; o `GeradorMissao` (Creator) monta a missão a partir dele.
 
 ### Apontamentos do Copilot (#52)

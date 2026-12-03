@@ -11,6 +11,7 @@ core/                   código compartilhado por desktop, Android e console
   domain/               Nave, Passageiro (Astronauta, Engenheiro, Professor), Asteroide, Inimigo, Projetil,
                         ComportamentoInimigo (+3 estratégias), TipoInimigo, Dificuldade, Tabuleiro, RitmoDeTiro
   application/          Missao, Partida, GeradorMissao, Artilharia, ErupcoesDeGas, Escudo, PerigoEmTempoReal,
+                        PerigosDoNivel, SimuladorTempoReal, Sorteio,
                         Ranking, RankingGlobal, PublicadorDePartida, EnvioDaPartida, MonitorServidor, MensagensPartida
   input/                FonteDeAcoes, AcoesComposta, MapeadorToque, MapeadorToqueLogin, FormularioLogin
   visual/               SpriteMarte, SpritesDoJogo, PosicaoSuave, EfeitosVisuais, CenaDaPartida, GeometriaTabuleiro
@@ -40,9 +41,12 @@ switch (resultado) {
 public interface PerigoEmTempoReal {
     EventosTempoReal passo(float segundos, Random random);
 }
-// Partida.avancarTempo: todos os perigos, em passos de 0,05 s, com um único escudo de invulnerabilidade
+// SimuladorTempoReal.avancar (usado pela Partida): todos os perigos, em passos de 0,05 s,
+// com um único escudo de invulnerabilidade
 for (PerigoEmTempoReal p : perigos) eventos = eventos.mais(p.passo(passo, random));
 ```
+
+A `Partida` só conhece a interface: quem cria os perigos concretos do nível é `PerigosDoNivel`, e a tela que precisa desenhar um perigo específico pede por ele com `partida.perigo(ErupcoesDeGas.class)`.
 
 **Decisão 3: cada nível é um objeto com todos os seus parâmetros.** O modo Muito Difícil entrou como uma constante nova, sem `if` de nível no gerador, na partida ou na tela:
 
@@ -75,7 +79,7 @@ MUITO_DIFICIL("Muito Difícil", '4', 7, 6, 6, 80, true, RitmoDeTiro.RAPIDO, true
 | Padrão | Onde | Efeito |
 |---|---|---|
 | Especialista na informação | `Missao.posicaoOcupada`/`vitoriaAlcancada`/`distanciaDaBase`, `Nave.embarcar`, `Projetil.atinge`, `Tabuleiro.contem`, `Escudo.atingir` | a regra fica com quem tem os dados; a base sorteada exigiu mudar só `Missao` e o gerador |
-| Criador | `GeradorMissao.criar` (nave, base e elementos da missão), `TipoInimigo.criar`, `Partida` cria `Artilharia`/`ErupcoesDeGas` | quem cria é quem tem os dados de inicialização |
+| Criador | `GeradorMissao.criar` (nave, base e elementos da missão), `TipoInimigo.criar`, `PerigosDoNivel` cria `Artilharia`/`ErupcoesDeGas` a partir da `Dificuldade` | quem cria é quem tem os dados de inicialização |
 | Controlador | `Partida` (caso de uso "jogar"), `GameScreen`/`LoginScreen` (eventos de interface), controllers REST | console, desktop e Android usam o mesmo ponto de entrada das regras |
 | Baixo acoplamento / alta coesão | camadas sem libGDX; um renderizador por parte da tela; `Pincel` concentra o uso do `SpriteBatch` | dá para testar e trocar partes isoladamente |
 | Polimorfismo | `PerigoEmTempoReal`, `ComportamentoInimigo`, `FonteDeAcoes`, `RankingStrategy` | nada de `if (tipo == ...)` para escolher comportamento |

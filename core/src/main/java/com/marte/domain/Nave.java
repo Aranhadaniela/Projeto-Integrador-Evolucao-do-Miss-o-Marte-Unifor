@@ -35,6 +35,11 @@ public class Nave {
     public int getMeiasVidas() { return meiasVidas; }
     public List<Passageiro> getPassageiros() { return Collections.unmodifiableList(passageiros); }
 
+    /** Move uma casa sem sair do tabuleiro. */
+    public void moverComLimites(char direcao, Tabuleiro t) {
+        moverComLimites(direcao, t.minX(), t.maxX(), t.minY(), t.maxY());
+    }
+
     public void moverComLimites(char direcao, int minX, int maxX, int minY, int maxY) {
         switch (direcao) {
             case 'w': if (y > minY) y--; break;

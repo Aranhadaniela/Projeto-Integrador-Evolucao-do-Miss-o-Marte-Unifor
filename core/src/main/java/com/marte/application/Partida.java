@@ -1,17 +1,14 @@
 
 package com.marte.application;
 
-import com.marte.domain.Asteroide;
 import com.marte.domain.Dificuldade;
-import com.marte.domain.Inimigo;
 import com.marte.domain.Nave;
 import com.marte.domain.Passageiro;
-import com.marte.domain.Projetil;
 import com.marte.domain.RitmoDeTiro;
 import com.marte.domain.Tabuleiro;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import java.util.Random;
 import java.util.function.LongSupplier;
@@ -33,16 +30,11 @@ public class Partida {
     }
 
     private final Missao missao;
-    private final int minX;
-    private final int maxX;
-    private final int minY;
-    private final int maxY;
+    private final Tabuleiro tabuleiro;
     private final LongSupplier relogioNanos;
     private final long inicio;
-    private final Artilharia artilharia;
-    private final ErupcoesDeGas erupcoes;
-    private final Escudo escudo = new Escudo();
-    private final List<PerigoEmTempoReal> perigos = new ArrayList<>();
+    private final Escudo escudo;
+    private final List<PerigoEmTempoReal> perigos;
 
     private int pontuacao;
     private int movimentos;
@@ -66,8 +58,8 @@ public class Partida {
     }
 
     public Partida(Missao missao, Dificuldade dificuldade, LongSupplier relogioNanos) {
-        this(missao, dificuldade.pontuacaoInicial(), dificuldade.tabuleiro(), dificuldade.ritmoDeTiro(),
-                dificuldade.asteroidesComGas(), relogioNanos);
+        this(missao, dificuldade.pontuacaoInicial(), dificuldade.tabuleiro(), new Escudo(), relogioNanos,
+                escudo -> PerigosDoNivel.criar(missao, dificuldade, escudo));
     }
 
     /** O relogio e injetado para a duracao ser testavel de forma deterministica. */
@@ -79,23 +71,22 @@ public class Partida {
             int minY,
             int maxY,
             LongSupplier relogioNanos) {
-        this(missao, pontuacaoInicial, new Tabuleiro(minX, maxX, minY, maxY), RitmoDeTiro.NORMAL, false, relogioNanos);
+        this(missao, pontuacaoInicial, new Tabuleiro(minX, maxX, minY, maxY), new Escudo(), relogioNanos,
+                escudo -> PerigosDoNivel.criar(missao, new Tabuleiro(minX, maxX, minY, maxY),
+                        RitmoDeTiro.NORMAL, false, escudo));
     }
 
-    private Partida(Missao missao, int pontuacaoInicial, Tabuleiro tabuleiro, RitmoDeTiro ritmo,
-                    boolean asteroidesComGas, LongSupplier relogioNanos) {
+    /** Os perigos sao criados fora (por {@link PerigosDoNivel}) e compartilham o mesmo escudo. */
+    private Partida(Missao missao, int pontuacaoInicial, Tabuleiro tabuleiro, Escudo escudo,
+                    LongSupplier relogioNanos,
+                    java.util.function.Function<Escudo, List<PerigoEmTempoReal>> criarPerigos) {
         this.missao = missao;
         this.pontuacao = pontuacaoInicial;
-        this.minX = tabuleiro.minX();
-        this.maxX = tabuleiro.maxX();
-        this.minY = tabuleiro.minY();
-        this.maxY = tabuleiro.maxY();
+        this.tabuleiro = tabuleiro;
         this.relogioNanos = relogioNanos;
         this.inicio = relogioNanos.getAsLong();
-        this.artilharia = new Artilharia(missao, tabuleiro, ritmo, escudo);
-        this.erupcoes = asteroidesComGas ? new ErupcoesDeGas(missao, escudo) : null;
-        perigos.add(artilharia);
-        if (erupcoes != null) perigos.add(erupcoes);
+        this.escudo = escudo;
+        this.perigos = List.copyOf(criarPerigos.apply(escudo));
     }
 
     public ResultadoComando executarComando(char comando, Random random) {
@@ -113,9 +104,7 @@ public class Partida {
             case 'a':
             case 's':
             case 'd':
-                nave.moverComLimites(
-                        acao, minX, maxX, minY, maxY
-                );
+                nave.moverComLimites(acao, tabuleiro);
                 pontuacao--;
                 movimentos++;
                 resultado = ResultadoComando.MOVIMENTOU;
@@ -148,7 +137,7 @@ public class Partida {
             return resultado;
         }
 
-        missao.moverInimigos(random, minX, maxX, minY, maxY);
+        missao.moverInimigos(random, tabuleiro);
         if (missao.verificaColisao()) {
             nave.perderVida();
         }
@@ -190,33 +179,25 @@ public class Partida {
      */
     public EventosTempoReal avancarTempo(float segundos, Random random) {
         if (encerrada) return EventosTempoReal.NENHUM;
-        float restante = Math.max(0f, segundos);
-        EventosTempoReal eventos = EventosTempoReal.NENHUM;
-        while (restante > 0f && !encerrada) {
-            float passo = Math.min(Artilharia.PASSO_MAXIMO, restante);
-            restante -= passo;
-            escudo.passarTempo(passo);
-            for (PerigoEmTempoReal p : perigos) eventos = eventos.mais(p.passo(passo, random));
-            if (missao.getNave().getVidas() <= 0) encerrada = true;
-        }
+        EventosTempoReal eventos = SimuladorTempoReal.avancar(segundos, random, escudo, perigos,
+                () -> missao.getNave().getVidas() <= 0);
+        if (missao.getNave().getVidas() <= 0) encerrada = true;
         return eventos;
     }
 
-    /** Fase do gas de um asteroide (sempre CALMO nos niveis sem asteroides instaveis). */
-    public ErupcoesDeGas.Fase faseDoGas(Asteroide a) {
-        return erupcoes == null ? ErupcoesDeGas.Fase.CALMO : erupcoes.fase(a);
+    /**
+     * O perigo deste tipo, se o nivel o tiver (ex.: {@code ErupcoesDeGas} so no Muito Dificil). Quem
+     * desenha um perigo especifico pergunta por ele; a partida nao precisa de um metodo por perigo.
+     */
+    public <T extends PerigoEmTempoReal> Optional<T> perigo(Class<T> tipo) {
+        for (PerigoEmTempoReal p : perigos) {
+            if (tipo.isInstance(p)) return Optional.of(tipo.cast(p));
+        }
+        return Optional.empty();
     }
 
-    public float progressoDoGas(Asteroide a) {
-        return erupcoes == null ? 0f : erupcoes.progresso(a);
-    }
-
-    public List<Projetil> getProjeteis() {
-        return artilharia.projeteis();
-    }
-
-    public boolean prestesAAtirar(Inimigo inimigo) {
-        return !encerrada && artilharia.prestesAAtirar(inimigo);
+    public Tabuleiro getTabuleiro() {
+        return tabuleiro;
     }
 
     public boolean isNaveInvulneravel() {
@@ -225,10 +206,6 @@ public class Partida {
 
     public int getMeiasVidas() {
         return missao.getNave().getMeiasVidas();
-    }
-
-    Artilharia artilharia() {
-        return artilharia;
     }
 
     /** Verdadeiro se o jogador encerrou a missao com 'q' (nem vitoria nem derrota). */

@@ -90,7 +90,8 @@ class ErupcoesDeGasTest {
         Partida dificil = new Partida(m, Dificuldade.DIFICIL);
         Random r = new Random(5);
         for (int i = 0; i < 400; i++) dificil.avancarTempo(0.05f, r);
-        assertEquals(ErupcoesDeGas.Fase.CALMO, dificil.faseDoGas(m.getAsteroides().get(0)));
+        assertEquals(ErupcoesDeGas.Fase.CALMO, dificil.perigo(ErupcoesDeGas.class)
+                .map(g -> g.fase(m.getAsteroides().get(0))).orElse(ErupcoesDeGas.Fase.CALMO));
         assertEquals(6, m.getNave().getMeiasVidas());
     }
 

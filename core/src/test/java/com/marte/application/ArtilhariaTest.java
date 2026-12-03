@@ -1,5 +1,7 @@
 package com.marte.application;
 
+import com.marte.domain.RitmoDeTiro;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -51,8 +53,8 @@ class ArtilhariaTest {
     void primeiroDisparoDemoraAlgunsSegundos() {
         Artilharia a = artilharia(missaoComAtirador(0, -4));
         float t = ateDisparar(a, new Random(7));
-        assertTrue(t >= Artilharia.PRIMEIRO_TIRO_MIN - 0.06f, "cedo demais: " + t);
-        assertTrue(t <= Artilharia.PRIMEIRO_TIRO_MAX + 0.06f, "tarde demais: " + t);
+        assertTrue(t >= RitmoDeTiro.NORMAL.primeiroTiroMin() - 0.06f, "cedo demais: " + t);
+        assertTrue(t <= RitmoDeTiro.NORMAL.primeiroTiroMax() + 0.06f, "tarde demais: " + t);
     }
 
     @Test
@@ -89,7 +91,7 @@ class ArtilhariaTest {
         Random r = new Random(7);
         ateDisparar(a, r);
         m.getNave().moverComLimites('d', -5, 5, -5, 5); // sai da linha de tiro
-        a.avancar(Artilharia.RECARGA_MIN - 0.5f, r);  // tempo da bolinha atravessar, sem novo tiro
+        a.avancar(RitmoDeTiro.NORMAL.recargaMin() - 0.5f, r);  // tempo da bolinha atravessar, sem novo tiro
         assertEquals(6, m.getNave().getMeiasVidas());
     }
 
@@ -136,7 +138,7 @@ class ArtilhariaTest {
         Random r = new Random(3);
         for (int i = 0; i < 400; i++) {
             a.avancar(0.05f, r);
-            assertTrue(a.projeteis().size() <= Artilharia.MAX_PROJETEIS);
+            assertTrue(a.projeteis().size() <= RitmoDeTiro.NORMAL.maxProjeteis());
         }
     }
 
