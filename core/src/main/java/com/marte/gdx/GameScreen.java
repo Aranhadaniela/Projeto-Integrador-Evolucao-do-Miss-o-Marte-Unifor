@@ -51,9 +51,9 @@ public class GameScreen extends ScreenAdapter {
 
     private static final float LARGURA_MUNDO = 960f;
     private static final float ALTURA_MUNDO = 640f;
-    private static final float TILE_SIZE = 46f;
-    private static final float SPRITE_SIZE = 40f;
-    private static final float BASE_Y_TABULEIRO = 44f;
+    private static final float TILE_SIZE = 44f;
+    private static final float SPRITE_SIZE = 38f;
+    private static final float BASE_Y_TABULEIRO = 40f;
     private static final float VELOCIDADE_ANIMACAO = 9f; // casas por segundo
     private static final int RANKING_TOP = 5;
 
@@ -505,9 +505,10 @@ public class GameScreen extends ScreenAdapter {
             }
         }
 
-        // Mensagem de status, embaixo.
+        // Mensagem de status logo acima do tabuleiro (a parte de baixo e dos controles).
         f.setColor(Color.GOLD);
-        f.draw(batch, hudStatus, 20f, 30f);
+        layout.setText(f, hudStatus);
+        f.draw(batch, hudStatus, (LARGURA_MUNDO - layout.width) / 2f, 556f);
     }
 
     /** Tres coracoes; cada metade vale um acerto de disparo (colisao tira um inteiro). */
@@ -534,7 +535,7 @@ public class GameScreen extends ScreenAdapter {
     }
 
     private void desenharLegenda() {
-        retangulo(10f, 356f, 200f, 206f, PAINEL, 1f);
+        retangulo(10f, 300f, 210f, 262f, PAINEL, 1f);
         BitmapFont f = rv.fontePequena();
         float y = 552f;
         f.setColor(LARANJA);
@@ -549,6 +550,7 @@ public class GameScreen extends ScreenAdapter {
         for (TipoInimigo t : TipoInimigo.values()) {
             y = linhaLegenda(SpritesDoJogo.inimigo(t), SpritesDoJogo.nomeInimigo(t), y);
         }
+        linhaLegenda(SpriteMarte.BOLA, "Disparo (-1/2 vida)", y);
     }
 
     private float linhaLegenda(SpriteMarte s, String texto, float y) {
@@ -562,6 +564,8 @@ public class GameScreen extends ScreenAdapter {
 
     private void desenharBotoes() {
         BitmapFont f = rv.fonte();
+        BitmapFont pequena = rv.fontePequena();
+        Color texto = Color.valueOf("ffd2b0");
         for (MapeadorToque.Botao b : MapeadorToque.botoes()) {
             boolean atual = b.comando() == nivelDoBotao(dificuldade)
                     || (b.comando() == 'g' && mostrarRanking);
@@ -570,10 +574,30 @@ public class GameScreen extends ScreenAdapter {
             retangulo(b.x(), b.y() + b.altura() - 2f, b.largura(), 2f, BORDA, 1f);
             retangulo(b.x(), b.y(), 2f, b.altura(), BORDA, 1f);
             retangulo(b.x() + b.largura() - 2f, b.y(), 2f, b.altura(), BORDA, 1f);
-            f.setColor(atual ? Color.WHITE : Color.valueOf("ffd2b0"));
+            f.setColor(atual ? Color.WHITE : texto);
             layout.setText(f, b.rotulo());
-            float tx = b.largura() > 100f ? b.x() + 14f : b.x() + (b.largura() - layout.width) / 2f;
-            f.draw(batch, b.rotulo(), tx, b.y() + (b.altura() + layout.height) / 2f);
+            float letraLargura = layout.width;
+            float letraAltura = layout.height;
+            if (b.largura() > 150f) {
+                // Botoes largos (nivel, ranking, menu): texto alinhado a esquerda.
+                f.draw(batch, b.rotulo(), b.x() + 14f, b.y() + (b.altura() + letraAltura) / 2f);
+            } else if (b.dica().isEmpty()) {
+                f.draw(batch, b.rotulo(), b.x() + (b.largura() - letraLargura) / 2f, b.y() + (b.altura() + letraAltura) / 2f);
+            } else if (b.altura() >= 80f) {
+                // Botao grande: letra em cima, nome da acao embaixo.
+                f.draw(batch, b.rotulo(), b.x() + (b.largura() - letraLargura) / 2f, b.y() + b.altura() / 2f + 18f);
+                pequena.setColor(Color.LIGHT_GRAY);
+                layout.setText(pequena, b.dica());
+                pequena.draw(batch, b.dica(), b.x() + (b.largura() - layout.width) / 2f, b.y() + b.altura() / 2f - 10f);
+            } else {
+                // Botao baixo: letra e nome lado a lado.
+                pequena.setColor(Color.LIGHT_GRAY);
+                layout.setText(pequena, b.dica());
+                float total = letraLargura + 8f + layout.width;
+                float x0 = b.x() + (b.largura() - total) / 2f;
+                f.draw(batch, b.rotulo(), x0, b.y() + (b.altura() + letraAltura) / 2f);
+                pequena.draw(batch, b.dica(), x0 + letraLargura + 8f, b.y() + (b.altura() + layout.height) / 2f);
+            }
         }
     }
 

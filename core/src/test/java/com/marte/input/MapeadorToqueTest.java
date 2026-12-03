@@ -7,6 +7,10 @@ import org.junit.jupiter.api.Test;
 
 class MapeadorToqueTest {
 
+    private static MapeadorToque.Botao botao(char c) {
+        return MapeadorToque.botoes().stream().filter(b -> b.comando() == c).findFirst().orElseThrow();
+    }
+
     @Test
     void centroDeCadaBotaoGeraSeuComando() {
         for (MapeadorToque.Botao b : MapeadorToque.botoes()) {
@@ -16,27 +20,50 @@ class MapeadorToqueTest {
     }
 
     @Test
-    void direcionaisMapeiamParaWasd() {
-        assertEquals('w', MapeadorToque.mapear(850, 254));
-        assertEquals('s', MapeadorToque.mapear(850, 110));
-        assertEquals('a', MapeadorToque.mapear(778, 182));
-        assertEquals('d', MapeadorToque.mapear(922, 182));
+    void setasFicamNoCantoInferiorEsquerdoEmCruz() {
+        for (char c : new char[] {'w', 'a', 's', 'd'}) {
+            MapeadorToque.Botao b = botao(c);
+            assertTrue(b.x() + b.largura() <= MapeadorToque.TABULEIRO_ESQUERDA, c + " a esquerda do tabuleiro");
+            assertTrue(b.y() + b.altura() <= 240f, c + " na parte de baixo");
+        }
+        assertTrue(botao('w').y() > botao('a').y() && botao('a').y() > botao('s').y(), "W acima, S abaixo");
+        assertTrue(botao('a').x() < botao('w').x() && botao('w').x() < botao('d').x(), "A esquerda, D direita");
+        assertEquals(MapeadorToque.NENHUM, MapeadorToque.mapear(114f, 126f), "centro da cruz");
     }
 
     @Test
-    void botoesDeNivelMenuERanking() {
-        assertEquals('1', MapeadorToque.mapear(100, 320));
-        assertEquals('2', MapeadorToque.mapear(100, 270));
-        assertEquals('3', MapeadorToque.mapear(100, 220));
-        assertEquals('g', MapeadorToque.mapear(100, 160));
-        assertEquals('m', MapeadorToque.mapear(100, 110));
+    void acoesCRQFicamNoCantoInferiorDireito() {
+        for (char c : new char[] {'c', 'r', 'q'}) {
+            MapeadorToque.Botao b = botao(c);
+            assertTrue(b.x() >= MapeadorToque.TABULEIRO_DIREITA, c + " a direita do tabuleiro");
+            assertTrue(b.y() + b.altura() <= 140f, c + " na parte de baixo");
+            assertTrue(!b.dica().isEmpty(), c + " mostra o nome da acao");
+        }
+        assertTrue(botao('c').largura() * botao('c').altura() > botao('r').largura() * botao('r').altura(),
+                "embarcar e o maior");
     }
 
     @Test
-    void botoesLateraisNaoInvademOTabuleiro() {
-        // O tabuleiro (raio 5, casas de 46) comeca em x = 227.
+    void nivelRankingEMenuFicamNoAltoDaDireita() {
+        for (char c : new char[] {'1', '2', '3', 'g', 'm'}) {
+            MapeadorToque.Botao b = botao(c);
+            assertTrue(b.x() >= MapeadorToque.TABULEIRO_DIREITA && b.y() >= 250f, String.valueOf(c));
+        }
+    }
+
+    @Test
+    void botoesNaoInvademOTabuleiro() {
         for (MapeadorToque.Botao b : MapeadorToque.botoes()) {
-            if (b.x() < 400) assertTrue(b.x() + b.largura() <= 227, b.rotulo());
+            boolean esquerda = b.x() + b.largura() <= MapeadorToque.TABULEIRO_ESQUERDA;
+            boolean direita = b.x() >= MapeadorToque.TABULEIRO_DIREITA;
+            assertTrue(esquerda || direita, b.rotulo());
+        }
+    }
+
+    @Test
+    void botoesSaoGrandesParaODedo() {
+        for (MapeadorToque.Botao b : MapeadorToque.botoes()) {
+            assertTrue(b.altura() >= 44f && b.largura() >= 44f, b.rotulo());
         }
     }
 
@@ -44,13 +71,13 @@ class MapeadorToqueTest {
     void toqueNoTabuleiroOuForaNaoGeraComando() {
         assertEquals(MapeadorToque.NENHUM, MapeadorToque.mapear(480, 320));
         assertEquals(MapeadorToque.NENHUM, MapeadorToque.mapear(-5, -5));
-        assertEquals(MapeadorToque.NENHUM, MapeadorToque.mapear(850, 182)); // centro do d-pad
     }
 
     @Test
     void bordaSuperiorDireitaEhExclusiva() {
-        assertEquals('w', MapeadorToque.mapear(818, 222));
-        assertEquals(MapeadorToque.NENHUM, MapeadorToque.mapear(882, 286));
+        MapeadorToque.Botao w = botao('w');
+        assertEquals('w', MapeadorToque.mapear(w.x(), w.y()));
+        assertEquals(MapeadorToque.NENHUM, MapeadorToque.mapear(w.x() + w.largura(), w.y() + w.altura()));
     }
 
     @Test
