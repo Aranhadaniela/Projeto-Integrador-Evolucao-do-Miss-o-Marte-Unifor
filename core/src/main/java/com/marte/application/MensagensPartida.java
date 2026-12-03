@@ -24,13 +24,19 @@ public final class MensagensPartida {
         return (meiasVidas / 2) + (meiasVidas % 2 == 1 ? ",5" : "");
     }
 
+    public static String inicio() { return "Resgate a tripulacao e volte a base de pouso. Cuidado com os perigos!"; }
     public static String movimento() { return "Nave em movimento."; }
     public static String semPassageiro() { return "Nao existe passageiro nesta posicao."; }
     public static String naveCheia() { return "A nave esta cheia!"; }
     public static String abortada() { return "Missao encerrada pelo jogador."; }
     public static String vitoria() { return "Vitoria! Todos resgatados. Pressione R para jogar novamente."; }
     public static String derrota() { return "Derrota! Pressione R para tentar novamente."; }
-    public static String voltarABase() { return "Todos a bordo! Volte para a base (0,0)."; }
+    public static String voltarABase() { return "Todos a bordo! Volte para a base de pouso."; }
+
+    /** Pegou o gas de um asteroide instavel (modo Muito Dificil). */
+    public static String atingidoPorGas(int meiasVidas) {
+        return "Gas toxico do asteroide! Vida: " + coracoes(meiasVidas) + " coracoes";
+    }
 
     /** Titulo do painel de fim de partida. */
     public static String tituloFim(Partida p) {
@@ -62,6 +68,9 @@ public final class MensagensPartida {
                 return "Resultado salvo no ranking local (convidado).";
         }
     }
+
+    /** Aviso quando o servidor recusa o token: a partida segue como convidado. */
+    public static String sessaoExpirada() { return "Sessao expirada, entre novamente (MENU). Jogando como convidado."; }
 
     public static String credenciaisIncompletas() { return "Preencha usuario e senha."; }
 

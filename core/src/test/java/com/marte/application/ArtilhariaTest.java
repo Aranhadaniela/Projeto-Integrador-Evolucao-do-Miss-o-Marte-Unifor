@@ -75,7 +75,7 @@ class ArtilhariaTest {
         Artilharia a = artilharia(m);
         Random r = new Random(7);
         ateDisparar(a, r);
-        Artilharia.Eventos e = a.avancar(2f, r);
+        EventosTempoReal e = a.avancar(2f, r);
         assertTrue(e.atingiu());
         assertEquals(5, m.getNave().getMeiasVidas());
         assertEquals(3, m.getNave().getVidas(), "meio coracao perdido ainda mostra 3 coracoes arredondados");
@@ -149,16 +149,32 @@ class ArtilhariaTest {
         assertTrue(p.isEncerrada());
         assertFalse(p.isVitoria());
         assertEquals(0, p.getMeiasVidas());
-        assertSame(Artilharia.Eventos.NENHUM, p.avancarTempo(1f, r), "depois do fim o tempo para");
+        assertSame(EventosTempoReal.NENHUM, p.avancarTempo(1f, r), "depois do fim o tempo para");
     }
 
     @Test
-    void soODificilTemNavesAtiradoras() {
+    void navesAtiradorasSoNoDificilENoMuitoDificil() {
         for (Dificuldade d : Dificuldade.values()) {
             int atiradores = 0;
             for (int i = 0; i < d.inimigos(); i++) if (d.tipoInimigo(i).atira()) atiradores++;
-            assertEquals(d == Dificuldade.DIFICIL ? 3 : 0, atiradores, d.name());
+            int esperado = d == Dificuldade.DIFICIL ? 3 : (d == Dificuldade.MUITO_DIFICIL ? 4 : 0);
+            assertEquals(esperado, atiradores, d.name());
         }
+    }
+
+    @Test
+    void ritmoRapidoAtiraMaisVezesQueONormal() {
+        assertEquals(disparosEm60s(com.marte.domain.RitmoDeTiro.NORMAL) < disparosEm60s(com.marte.domain.RitmoDeTiro.RAPIDO),
+                true);
+    }
+
+    private static int disparosEm60s(com.marte.domain.RitmoDeTiro ritmo) {
+        Missao m = missaoComAtirador(0, -6);
+        Artilharia a = new Artilharia(m, com.marte.domain.Tabuleiro.quadrado(7), ritmo, new Escudo());
+        Random r = new Random(11);
+        int total = 0;
+        for (int i = 0; i < 1200; i++) total += a.avancar(0.05f, r).disparos();
+        return total;
     }
 
     @Test

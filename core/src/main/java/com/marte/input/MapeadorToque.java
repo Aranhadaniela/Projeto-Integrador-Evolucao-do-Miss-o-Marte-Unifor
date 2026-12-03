@@ -4,7 +4,7 @@ import java.util.List;
 
 /**
  * Traduz um toque ou clique (em coordenadas do mundo 960x640, y para cima) em um comando do jogo
- * ('w','a','s','d','c','q','r', '1','2','3' = nivel, 'g' = ranking, 'm' = menu). O mesmo layout vale
+ * ('w','a','s','d','c','q','r', '1'..'4' = nivel, 'g' = ranking, 'm' = menu). O mesmo layout vale
  * para PC e celular: setas no canto inferior esquerdo (polegar esquerdo) e acoes C/R/Q no canto
  * inferior direito (polegar direito). Classe pura: sem libGDX nem Android, testavel sem janela.
  */
@@ -36,11 +36,12 @@ public final class MapeadorToque {
             new Botao('r', "R", "reiniciar", 734f, 76f, 104f, 50f),
             new Botao('q', "Q", "encerrar", 734f, 22f, 104f, 50f),
             // Nivel, ranking e menu: alto da lateral direita.
-            new Botao('1', "1  Facil", "", 734f, 476f, 216f, 44f),
-            new Botao('2', "2  Medio", "", 734f, 428f, 216f, 44f),
-            new Botao('3', "3  Dificil", "", 734f, 380f, 216f, 44f),
-            new Botao('g', "G  Ranking", "", 734f, 316f, 216f, 44f),
-            new Botao('m', "MENU", "", 734f, 268f, 216f, 44f));
+            new Botao('1', "1  Facil", "", 734f, 492f, 216f, 44f),
+            new Botao('2', "2  Medio", "", 734f, 444f, 216f, 44f),
+            new Botao('3', "3  Dificil", "", 734f, 396f, 216f, 44f),
+            new Botao('4', "4  Muito Dificil", "", 734f, 348f, 216f, 44f),
+            new Botao('g', "G  Ranking", "", 734f, 296f, 216f, 44f),
+            new Botao('m', "MENU", "", 734f, 248f, 216f, 44f));
 
     private MapeadorToque() {
     }

@@ -21,6 +21,7 @@ final class TecladoAcoes implements FonteDeAcoes {
         if (tecla(Input.Keys.NUM_1)) return '1';
         if (tecla(Input.Keys.NUM_2)) return '2';
         if (tecla(Input.Keys.NUM_3)) return '3';
+        if (tecla(Input.Keys.NUM_4)) return '4';
         if (tecla(Input.Keys.R)) return 'r';
         if (tecla(Input.Keys.W, Input.Keys.UP)) return 'w';
         if (tecla(Input.Keys.S, Input.Keys.DOWN)) return 's';

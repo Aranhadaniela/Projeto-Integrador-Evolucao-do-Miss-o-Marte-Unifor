@@ -12,15 +12,43 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
 
+/**
+ * Estado de uma missao: a nave, a base de pouso e os elementos do mapa. Information Expert das regras
+ * de posicao (colisao, embarque, vitoria, casa ocupada).
+ */
 public class Missao {
 
     private final Nave nave;
+    /** Base de pouso: onde a nave comeca e para onde precisa voltar com todos a bordo. */
+    private final int baseX;
+    private final int baseY;
     private final List<Passageiro> passageiros = new ArrayList<>();
     private final List<Asteroide> asteroides = new ArrayList<>();
     private final List<Inimigo> inimigos = new ArrayList<>();
 
+    /** Base no centro (0,0), como na versao-base. */
     public Missao(Nave nave) {
+        this(nave, 0, 0);
+    }
+
+    /** Base em (baseX, baseY); a nave normalmente comeca nela (ver GeradorMissao#criar). */
+    public Missao(Nave nave, int baseX, int baseY) {
         this.nave = nave;
+        this.baseX = baseX;
+        this.baseY = baseY;
+    }
+
+    public int getBaseX() {
+        return baseX;
+    }
+
+    public int getBaseY() {
+        return baseY;
+    }
+
+    /** Distancia (Manhattan) da casa (x, y) ate a base. */
+    public int distanciaDaBase(int x, int y) {
+        return Math.abs(x - baseX) + Math.abs(y - baseY);
     }
 
     public Nave getNave() {
@@ -136,8 +164,8 @@ public class Missao {
 
     public boolean vitoriaAlcancada() {
         return todosEmbarcados()
-                && nave.getX() == 0
-                && nave.getY() == 0;
+                && nave.getX() == baseX
+                && nave.getY() == baseY;
     }
 
     /** Verdadeiro se a nave ou qualquer elemento da missao ocupa a celula (x, y). */

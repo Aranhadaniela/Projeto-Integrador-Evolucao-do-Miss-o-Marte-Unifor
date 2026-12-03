@@ -45,10 +45,12 @@ class MapeadorToqueTest {
 
     @Test
     void nivelRankingEMenuFicamNoAltoDaDireita() {
-        for (char c : new char[] {'1', '2', '3', 'g', 'm'}) {
+        for (char c : new char[] {'1', '2', '3', '4', 'g', 'm'}) {
             MapeadorToque.Botao b = botao(c);
-            assertTrue(b.x() >= MapeadorToque.TABULEIRO_DIREITA && b.y() >= 250f, String.valueOf(c));
+            assertTrue(b.x() >= MapeadorToque.TABULEIRO_DIREITA && b.y() >= 240f, String.valueOf(c));
+            assertTrue(b.y() + b.altura() <= 540f, c + " abaixo da mensagem de status");
         }
+        assertTrue(botao('1').y() > botao('2').y() && botao('3').y() > botao('4').y(), "niveis em ordem");
     }
 
     @Test
