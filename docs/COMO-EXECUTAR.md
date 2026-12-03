@@ -153,7 +153,7 @@ Relatórios HTML: `core/build/reports/tests/test/index.html` e `server/build/rep
 | `Port 8080 was already in use` | outro processo usa a porta; use `MARTE_PORT=18080` e aponte o cliente (`MARTE_SERVER_URL`) |
 | `/actuator/health` dá 404 | há um servidor antigo (de antes da Sprint 4) na porta; encerre-o (`ss -ltnp \| grep 8080`) e suba o atual |
 | "Servidor indisponivel" no app | URL errada, servidor desligado ou firewall; no emulador é `10.0.2.2`, não `localhost` |
-| `SDK location not found` | `export ANDROID_HOME=$HOME/Android/Sdk` ou `sdk.dir` em `local.properties` |
+| `SDK location not found` | versões antigas exigiam o SDK até para `test`. Desde a Sprint 5 o módulo `android` só entra no build se houver SDK: em `ANDROID_HOME`/`ANDROID_SDK_ROOT`, em `sdk.dir` do `local.properties` ou na pasta padrão do Android Studio (`%LOCALAPPDATA%\Android\Sdk`, `~/Android/Sdk`, `~/Library/Android/sdk`). Na pasta padrão, o caminho é gravado sozinho no `local.properties`. Para gerar o APK com o SDK em outro lugar: `ANDROID_HOME=<caminho>` |
 | App Android fecha ao abrir | veja `adb logcat \| grep -i FATAL`; confirme `minSdk 26` (Android 8+) |
 | Em paisagem o teclado cobre o botão OK (tela de senha) | toque no ✓ do teclado em vez de OK |
 | `Cannot find a Java installation ... languageVersion=17` | desde a Sprint 5 o Gradle baixa o JDK 17 sozinho (plugin `foojay-resolver-convention` nos `settings.gradle`); precisa de internet na primeira execução. Sem internet, instale um JDK 17 |

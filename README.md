@@ -40,6 +40,8 @@ Linux/macOS:
 ./gradlew :lwjgl3:run
 ```
 
+`test` roda os testes, `run` abre a versão de console e `:lwjgl3:run` abre o jogo com interface gráfica. Não é preciso ter o Android SDK para esses comandos: sem ele, o módulo `android` fica fora do build. Com o Android Studio instalado na pasta padrão, o SDK é encontrado sozinho, sem configurar `ANDROID_HOME`. Passo a passo completo, com servidor e Android: [`docs/COMO-EXECUTAR.md`](docs/COMO-EXECUTAR.md).
+
 ## Sprint 3 — Servidor e ranking global
 
 - Servidor Spring Boot independente em `server/` (cadastro/login, partidas, histórico, ranking). Como subir: veja [`docs/API.md`](docs/API.md).

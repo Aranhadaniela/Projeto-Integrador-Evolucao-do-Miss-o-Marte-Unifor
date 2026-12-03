@@ -12,4 +12,34 @@ plugins {
 }
 
 rootProject.name = 'missao-marte-unifor'
-include 'core', 'lwjgl3', 'android'
+include 'core', 'lwjgl3'
+
+// O modulo Android so entra no build quando ha um Android SDK. Sem ele, `test`, `run` e `:lwjgl3:run`
+// funcionam normalmente: quem so quer o desktop nao precisa instalar o SDK nem configurar nada.
+def sdkAndroid = {
+    def env = System.getenv('ANDROID_HOME') ?: System.getenv('ANDROID_SDK_ROOT')
+    if (env && new File(env).isDirectory()) return env
+    def props = new File(settingsDir, 'local.properties')
+    if (props.isFile()) {
+        def p = new Properties()
+        props.withInputStream { p.load(it) }
+        def dir = p.getProperty('sdk.dir')
+        if (dir && new File(dir).isDirectory()) return dir
+    }
+    // Pasta padrao do Android Studio: grava sdk.dir no local.properties (nao versionado) para o
+    // plugin Android encontrar o SDK sem precisar de ANDROID_HOME.
+    def local = System.getenv('LOCALAPPDATA')
+    def home = System.getProperty('user.home')
+    def achado = [local ? "$local/Android/Sdk" : null, "$home/Android/Sdk", "$home/Library/Android/sdk"]
+            .find { it && new File(it).isDirectory() }
+    if (achado) {
+        props.append('sdk.dir=' + achado.replace(File.separatorChar, (char) '/') + System.lineSeparator())
+    }
+    return achado
+}()
+
+if (sdkAndroid) {
+    include 'android'
+} else {
+    println "Android SDK nao encontrado: modulo 'android' fora do build (defina ANDROID_HOME para gerar o APK)."
+}
