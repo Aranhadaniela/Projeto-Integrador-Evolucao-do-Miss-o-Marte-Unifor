@@ -6,6 +6,7 @@ import com.marte.domain.Dificuldade;
 import com.marte.domain.Inimigo;
 import com.marte.domain.Nave;
 import com.marte.domain.Passageiro;
+import com.marte.domain.TipoInimigo;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
@@ -18,17 +19,17 @@ class GeradorMissaoTest {
 
     @Test
     void deveGerarQuantidadeCorretaDeElementosNaDificuldadeFacil() {
-        verificarGeracao(Dificuldade.FACIL, 4, 1, 30);
+        verificarGeracao(Dificuldade.FACIL, 5, 2, 2, 20);
     }
 
     @Test
     void deveGerarQuantidadeCorretaDeElementosNaDificuldadeMedia() {
-        verificarGeracao(Dificuldade.MEDIO, 5, 2, 20);
+        verificarGeracao(Dificuldade.MEDIO, 5, 3, 4, 45);
     }
 
     @Test
     void deveGerarQuantidadeCorretaDeElementosNaDificuldadeDificil() {
-        verificarGeracao(Dificuldade.DIFICIL, 5, 3, 45);
+        verificarGeracao(Dificuldade.DIFICIL, 5, 3, 5, 50);
     }
 
     @Test
@@ -65,7 +66,8 @@ class GeradorMissaoTest {
     private void verificarGeracao(
             Dificuldade dificuldade,
             int passageirosEsperados,
-            int perigosEsperados,
+            int asteroidesEsperados,
+            int inimigosEsperados,
             int pontuacaoEsperada) {
 
         GeradorMissao gerador = new GeradorMissao(new Random(10));
@@ -80,12 +82,12 @@ class GeradorMissaoTest {
         );
 
         assertEquals(
-                perigosEsperados,
+                asteroidesEsperados,
                 missao.getAsteroides().size()
         );
 
         assertEquals(
-                perigosEsperados,
+                inimigosEsperados,
                 missao.getInimigos().size()
         );
 
@@ -96,19 +98,37 @@ class GeradorMissaoTest {
     }
 
     @Test
-    void facilTemSoInimigosComunsEDificilTemTodosOsTipos() {
+    void tiposDeInimigoPorNivel() {
         GeradorMissao g = new GeradorMissao(new Random(3));
+        assertTipos(g, Dificuldade.FACIL, TipoInimigo.COMUM, TipoInimigo.PATRULHEIRO);
+        assertTipos(g, Dificuldade.MEDIO, TipoInimigo.COMUM, TipoInimigo.PATRULHEIRO,
+                TipoInimigo.PERSEGUIDOR, TipoInimigo.PERSEGUIDOR);
+    }
 
-        Missao facil = new Missao(new Nave("A-1", 5));
-        g.gerarElementos(facil, 5, Dificuldade.FACIL);
-        for (Inimigo i : facil.getInimigos()) {
-            assertEquals(com.marte.domain.TipoInimigo.COMUM, i.getTipo());
+    @Test
+    void medioTemUmPerseguidorAMaisQueOFacilTemDeInimigos() {
+        assertEquals(Dificuldade.FACIL.inimigos() + 2, Dificuldade.MEDIO.inimigos());
+        assertEquals(Dificuldade.MEDIO.inimigos() + 1, Dificuldade.DIFICIL.inimigos());
+    }
+
+    @Test
+    void inimigosNascemLongeDaBase() {
+        for (int semente = 0; semente < 50; semente++) {
+            Missao m = new Missao(new Nave("A-1", 5));
+            new GeradorMissao(new Random(semente)).gerarElementos(m, 5, Dificuldade.DIFICIL);
+            for (Inimigo i : m.getInimigos()) {
+                assertTrue(Math.abs(i.getX()) + Math.abs(i.getY()) >= GeradorMissao.DISTANCIA_MINIMA_DA_BASE,
+                        "semente " + semente);
+            }
         }
+    }
 
-        Missao dificil = new Missao(new Nave("A-1", 5));
-        g.gerarElementos(dificil, 5, Dificuldade.DIFICIL);
-        assertEquals(com.marte.domain.TipoInimigo.COMUM, dificil.getInimigos().get(0).getTipo());
-        assertEquals(com.marte.domain.TipoInimigo.PATRULHEIRO, dificil.getInimigos().get(1).getTipo());
-        assertEquals(com.marte.domain.TipoInimigo.PERSEGUIDOR, dificil.getInimigos().get(2).getTipo());
+    private static void assertTipos(GeradorMissao g, Dificuldade d, TipoInimigo... esperados) {
+        Missao m = new Missao(new Nave("A-1", 5));
+        g.gerarElementos(m, 5, d);
+        assertEquals(esperados.length, m.getInimigos().size());
+        for (int i = 0; i < esperados.length; i++) {
+            assertEquals(esperados[i], m.getInimigos().get(i).getTipo(), d + " inimigo " + i);
+        }
     }
 }
