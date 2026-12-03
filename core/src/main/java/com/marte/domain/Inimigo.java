@@ -33,8 +33,27 @@ public class Inimigo {
     }
 
     public void mover(Nave alvo, Random random, int minX, int maxX, int minY, int maxY) {
+        int[] destino = proximaPosicao(alvo, random, minX, maxX, minY, maxY);
+        irPara(destino[0], destino[1]);
+    }
+
+    /**
+     * Consulta o comportamento e devolve a casa {x, y} para onde o inimigo quer ir, ja dentro do
+     * tabuleiro, sem se mover. Chame uma vez por turno: o comportamento pode guardar estado.
+     */
+    public int[] proximaPosicao(Nave alvo, Random random, int minX, int maxX, int minY, int maxY) {
         int[] passo = comportamento.proximoPasso(x, y, alvo, random);
-        x = Math.max(minX, Math.min(maxX, x + passo[0]));
-        y = Math.max(minY, Math.min(maxY, y + passo[1]));
+        return new int[] {
+                Math.max(minX, Math.min(maxX, x + passo[0])),
+                Math.max(minY, Math.min(maxY, y + passo[1]))};
+    }
+
+    public void irPara(int novoX, int novoY) {
+        x = novoX;
+        y = novoY;
+    }
+
+    public boolean ocupa(int cx, int cy) {
+        return x == cx && y == cy;
     }
 }
