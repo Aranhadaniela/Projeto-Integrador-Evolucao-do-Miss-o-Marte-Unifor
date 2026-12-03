@@ -9,7 +9,7 @@ src/                 versão-base em console (preservada, só referência)
 core/                código compartilhado (sem dependência de plataforma)
   domain/            Nave, Passageiro (Astronauta, Engenheiro, Professor), Asteroide, Inimigo,
                      ComportamentoInimigo (+3 estratégias), TipoInimigo, Dificuldade
-  application/       Missao, Partida, GeradorMissao, Ranking, RankingGlobal, PublicadorDePartida,
+  application/       Missao, Partida, Artilharia (disparos em tempo real), GeradorMissao, Ranking, RankingGlobal, PublicadorDePartida,
                      EnvioDaPartida, MensagensPartida, Credenciais
   input/             FonteDeAcoes, AcoesComposta, MapeadorToque, MapeadorToqueLogin, EntradaDeTexto
   visual/            SpriteMarte, SpritesDoJogo, PosicaoSuave, EfeitosVisuais   (puro, sem libGDX)
@@ -23,7 +23,7 @@ android/             AndroidLauncher + PlataformaAndroid + EntradaTextoAndroid
 server/              Spring Boot independente: web → service → repository, dto, security
 ```
 
-**Regra de dependência:** `domain` não depende de nada; `application` depende de `domain`; `gdx` depende de tudo, mas nada depende de `gdx`. Por isso 82 testes do `core` rodam sem abrir janela nem inicializar OpenGL. O servidor não importa nada do cliente; os dois só compartilham o contrato JSON documentado em `docs/API.md`.
+**Regra de dependência:** `domain` não depende de nada; `application` depende de `domain`; `gdx` depende de tudo, mas nada depende de `gdx`. Por isso os 107 testes do `core` rodam sem abrir janela nem inicializar OpenGL. O servidor não importa nada do cliente; os dois só compartilham o contrato JSON documentado em `docs/API.md`.
 
 **Fluxo de uma jogada:** `TecladoAcoes`/`ToqueAcoes` → caractere de ação (`'w'`, `'c'`...) → `GameScreen.handleInput` → `Partida.executarComando` (move, pontua, move inimigos, verifica colisão e fim) → `GameScreen.render` lê o estado e desenha.
 
@@ -44,7 +44,7 @@ if (partida.getVidas() < vidasAntes) {
 
 | Padrão / princípio | Onde | Por que ajudou |
 |---|---|---|
-| Strategy | `ComportamentoInimigo` (aleatório, patrulha, perseguidor); `FonteDeAcoes`; `RankingStrategy` no servidor | a melhoria da Sprint 4 (novos inimigos) entrou sem mexer em `Missao` nem `Partida` |
+| Strategy | `ComportamentoInimigo` (aleatório, patrulha, perseguidor; a nave atiradora reutiliza o do perseguidor); `FonteDeAcoes`; `RankingStrategy` no servidor | a melhoria da Sprint 4 (novos inimigos) entrou sem mexer em `Missao` nem `Partida` |
 | Factory Method | `TipoInimigo.criar` | cada tipo cria o inimigo com o seu comportamento, sem `switch` |
 | Adapter | `TecladoAcoes`, `ToqueAcoes` | traduzem teclado/toque do libGDX para o vocabulário de ações do jogo |
 | Composite | `AcoesComposta` | teclado e toque ao mesmo tempo, sem `if` de plataforma |
@@ -59,8 +59,8 @@ if (partida.getVidas() < vidasAntes) {
 
 | Módulo | Testes | O que cobrem |
 |---|---|---|
-| `core` | 82 | regras (movimento, resgate, colisão, vitória/derrota, abortar), gerador por nível, inimigos (inclui equivalência com a versão-base), ranking local, cliente HTTP contra servidor falso, envio único por partida, mapeamento de toque, arte (grades e paleta), animação e efeitos |
-| `server` | 34 | hash, token (expiração com relógio falso), serviços, repositórios, fluxo HTTP completo cadastro → login → partida → ranking, health check |
+| `core` | 107 | regras (movimento, resgate, colisão, vitória/derrota, abortar), disparos do modo Difícil com tempo simulado (acerto, desvio, bloqueio, meio coração), gerador por nível, inimigos (inclui equivalência com a versão-base), ranking local, cliente HTTP contra servidor falso, envio único por partida, mapeamento de toque, arte (grades e paleta), animação e efeitos |
+| `server` | 36 | hash, token (expiração com relógio falso, segredo gerado quando não configurado), serviços, repositórios, fluxo HTTP completo cadastro → login → partida → ranking público, health check |
 
 Comandos: `./gradlew test` (raiz) e `cd server && ./gradlew test`. Também verificado manualmente: console (`./gradlew run`), desktop (`./gradlew :lwjgl3:run`, capturas em `docs/imagens/`) e APK de debug.
 

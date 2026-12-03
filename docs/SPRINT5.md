@@ -33,11 +33,11 @@ Issues: #31 a #37 (milestone **Sprint 5**). Verificação das sprints anteriores
 
 | Ação | Teclado | Botão (clique ou toque) |
 |---|---|---|
-| Mover | `WASD` ou setas | W / A / S / D |
-| Embarcar passageiro | `C` | C |
-| Reiniciar | `R` | R |
-| Encerrar missão | `Q` | Q |
-| Nível | `1` `2` `3` | 1 Facil / 2 Medio / 3 Dificil |
+| Mover | `WASD` ou setas | cruz W / A / S / D, canto inferior esquerdo |
+| Embarcar passageiro | `C` | C (botão grande), canto inferior direito |
+| Reiniciar | `R` | R, canto inferior direito |
+| Encerrar missão | `Q` | Q, canto inferior direito |
+| Nível | `1` `2` `3` | 1 Facil / 2 Medio / 3 Dificil (alto da direita) |
 | Ranking local e global | `G` | G Ranking |
 | Voltar ao login | `ESC` (Voltar no Android) | MENU |
 
@@ -55,3 +55,39 @@ Issues: #31 a #37 (milestone **Sprint 5**). Verificação das sprints anteriores
 - O Android 15+ mostra o aviso "This app isn't 16 KB compatible" porque as bibliotecas nativas do libGDX 1.12.1 (`libgdx.so`) não são alinhadas a 16 KB; o app roda em modo de compatibilidade. A correção é atualizar o libGDX para 1.13.5+, deixada para depois para não mudar dependências na semana da apresentação.
 - A fonte é a `BitmapFont` padrão do libGDX (sem fonte pixelada própria).
 - Sem música de fundo; só efeitos sintetizados.
+
+## Atualização: níveis, naves atiradoras, controles e ranking (issues #39–#42)
+
+![Modo Difícil: disparo a caminho e explosão do acerto anterior](imagens/dificil.png)
+
+### Níveis (#39, #40)
+
+| Nível | Passageiros | Asteroides | Inimigos | Pontos iniciais |
+|---|---|---|---|---|
+| Fácil | 5 | 2 | marciano, OVNI | 20 |
+| Médio | 5 | 3 | marciano, OVNI, **2 drones perseguidores** | 45 |
+| Difícil | 5 | 3 | marciano, OVNI, **3 naves atiradoras** | 50 |
+
+Antes: Fácil = 4 passageiros, 1 asteroide, 1 marciano; Médio = o atual Fácil; Difícil = o atual Médio com um perseguidor só. Mudança intencional (o jogo estava fácil demais), coberta por `GeradorMissaoTest`. A quantidade de inimigos agora vem da lista de tipos do nível (antes era igual à de asteroides) e inimigos nascem a pelo menos 3 casas da base.
+
+**Naves atiradoras (Difícil):** perseguem como o drone e disparam uma bolinha na direção em que a nave do jogador está no momento do tiro. A bolinha anda em tempo real (a tela atualiza a cada quadro): quem fica parado é atingido; quem se move desvia. Cada acerto tira **meio coração** (as vidas passaram a ter metades; colisão continua tirando um inteiro). Para sempre haver chance de vencer: primeiro tiro depois de 2,5–4,5 s, a nave inimiga **pisca em vermelho 0,7 s antes de atirar**, recarga de 3–4,5 s, não atira a menos de 2 casas, no máximo 3 bolinhas na tela, 1,2 s de invulnerabilidade após um acerto e **asteroides bloqueiam as bolinhas** (servem de escudo). O tempo para quando o painel de ranking está aberto.
+
+Arquitetura: a regra de tempo real fica em `application/Artilharia` (sem libGDX) e entra por `Partida.avancarTempo(segundos)`, chamada pela `GameScreen` a cada quadro; os testes (`ArtilhariaTest`) simulam o tempo. O console é por turnos e não chama esse método, então lá as naves atiradoras só perseguem.
+
+### Controles (#41)
+
+Um único layout para PC (clique) e celular (toque), definido em `MapeadorToque`: setas em cruz no **canto inferior esquerdo**, C (grande), R e Q no **canto inferior direito**, níveis/ranking/menu no alto da direita. O teclado do PC não mudou.
+
+### Login e ranking global simplificados (#42)
+
+- **Tela inicial:** botão grande **JOGAR** (convidado, sem servidor). A conta é opcional e fica no painel "Ranking global".
+- **Servidor online/offline** mostrado na tela inicial (consulta `/actuator/health` a cada 5 s, sem travar a tela).
+- **Endereço do servidor editável na tela** (clique/toque em "Servidor ... alterar"); fica salvo em `marte-client.properties`. No celular não precisa mais de `adb`.
+- **Ranking global público:** convidados também o veem (`GET /api/ranking` sem token); só aparece nele quem joga logado. Enviar partida e histórico continuam exigindo token.
+- **Servidor sobe sem configurar nada:** sem `MARTE_TOKEN_SECRET`, gera um segredo aleatório por execução e avisa no log. Em produção a variável continua recomendada.
+
+### Verificação desta atualização
+
+- `./gradlew test`: **107 testes** no `core`, 0 falhas. `server/gradlew test`: **36 testes**, 0 falhas.
+- Desktop: modo Difícil com disparos, meio coração e explosão (`imagens/dificil.png`); tela inicial online e offline; cadastro contra o servidor subindo **sem** `MARTE_TOKEN_SECRET`; convidado vendo o ranking global (`imagens/ranking.png`).
+- Android (emulador `Pixel_2`): JOGAR por toque, nível Difícil pelo botão, movimento pela cruz inferior esquerda, acertos com meio coração e aviso vermelho da nave atiradora (`imagens/android.png`).
